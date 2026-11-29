@@ -1,0 +1,178 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import {
+  LayoutDashboard,
+  MapPin,
+  ClipboardList,
+  Truck,
+  AlertOctagon,
+  FileText,
+  Settings,
+  ChevronLeft,
+  ChevronRight,
+  Menu,
+  X,
+  PanelLeftClose,
+  PanelLeft,
+} from 'lucide-react';
+
+interface SidebarProps {
+  roleCode?: string;
+  organizationName?: string;
+  isCollapsed?: boolean;
+  isHidden?: boolean;
+  onToggleCollapse?: () => void;
+  onToggleHide?: () => void;
+}
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon: React.ElementType;
+}
+
+const operatorNavItems: NavItem[] = [
+  { label: 'Ringkasan', href: '/dashboard', icon: LayoutDashboard },
+  { label: 'Peta Armada', href: '/map', icon: MapPin },
+  { label: 'Tugas & Job', href: '/jobs', icon: ClipboardList },
+  { label: 'Kendaraan', href: '/vehicles', icon: Truck },
+  { label: 'Insiden', href: '/incidents', icon: AlertOctagon },
+  { label: 'Laporan', href: '/reports', icon: FileText },
+];
+
+const adminNavItems: NavItem[] = [
+  ...operatorNavItems,
+  { label: 'Pengaturan', href: '/settings', icon: Settings },
+];
+
+const driverNavItems: NavItem[] = [
+  { label: 'Tugas Saya', href: '/my-jobs', icon: ClipboardList },
+  { label: 'Trip Aktif', href: '/trip', icon: Truck },
+];
+
+export function AppSidebar({
+  roleCode = 'operator',
+  organizationName = 'FleetOps',
+  isCollapsed = false,
+  isHidden = false,
+  onToggleCollapse,
+  onToggleHide,
+}: SidebarProps) {
+  const pathname = usePathname();
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  const getNavItems = () => {
+    switch (roleCode) {
+      case 'admin':
+        return adminNavItems;
+      case 'driver':
+        return driverNavItems;
+      default:
+        return operatorNavItems;
+    }
+  };
+
+  const navItems = getNavItems();
+
+  if (isHidden) {
+    return null;
+  }
+
+  return (
+    <aside
+      className={`hidden md:flex flex-col h-screen sticky top-0 bg-slate-900 border-r border-slate-800 transition-all duration-300 z-30 select-none ${
+        isCollapsed ? 'w-16' : 'w-64'
+      }`}
+    >
+      {/* Brand Header */}
+      <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800">
+        {!isCollapsed ? (
+          <div className="flex items-center space-x-2.5 overflow-hidden">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center text-slate-950 font-black text-sm flex-shrink-0 shadow-md shadow-amber-500/20">
+              FO
+            </div>
+            <div className="min-w-0">
+              <div className="font-bold text-sm text-slate-100 leading-tight truncate flex items-center gap-1">
+                <span>Fleet</span>
+                <span className="text-amber-400">Ops</span>
+              </div>
+              <div className="text-[10px] text-slate-400 truncate max-w-[140px]">
+                {organizationName}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="w-8 h-8 rounded-lg bg-amber-500 flex items-center justify-center text-slate-950 font-black text-sm mx-auto shadow-md shadow-amber-500/20">
+            FO
+          </div>
+        )}
+
+        {/* Hide/Collapse button in header */}
+        <button
+          onClick={onToggleCollapse}
+          className="text-slate-400 hover:text-slate-100 p-1.5 rounded-lg hover:bg-slate-800 transition-colors"
+          title={isCollapsed ? 'Perluas Sidebar' : 'Perkecil Sidebar'}
+        >
+          {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+        </button>
+      </div>
+
+      {/* Navigation Links */}
+      <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(`${item.href}/`));
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex items-center px-3 py-2.5 text-xs font-medium rounded-lg transition-all ${
+                isActive
+                  ? 'bg-amber-500/15 text-amber-300 font-semibold border-l-2 border-amber-400 shadow-sm'
+                  : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
+              }`}
+              title={isCollapsed ? item.label : undefined}
+            >
+              <Icon
+                className={`w-4 h-4 flex-shrink-0 transition-colors ${
+                  isActive ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              />
+              {!isCollapsed && <span className="ml-3 truncate">{item.label}</span>}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Footer Info & Full Hide Button */}
+      <div className="p-3 border-t border-slate-800 text-xs text-slate-400">
+        {!isCollapsed && (
+          <div className="flex items-center justify-between mb-2">
+            <div>
+              <div className="text-[11px] font-semibold text-slate-300 capitalize">{roleCode} Mode</div>
+              <div className="text-[10px] text-slate-500">FleetOps v1.0 • 2026</div>
+            </div>
+            {onToggleHide && (
+              <button
+                onClick={onToggleHide}
+                className="text-[11px] text-slate-400 hover:text-amber-400 flex items-center gap-1 p-1 rounded hover:bg-slate-800 transition-colors"
+                title="Sembunyikan Sidebar Sepenuhnya"
+              >
+                <PanelLeftClose className="w-3.5 h-3.5" />
+                <span>Hide</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </aside>
+  );
+}

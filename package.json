@@ -1,0 +1,28 @@
+{
+  "name": "fleetops-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GPS Tracking / FleetOps - Complete Implementation",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @fleetops/* dev",
+    "build": "pnpm --recursive run build",
+    "lint": "pnpm --recursive run lint",
+    "typecheck": "pnpm --recursive run typecheck",
+    "test": "pnpm --recursive run test",
+    "db:migrate": "pnpm --filter @fleetops/db migrate",
+    "db:seed:demo": "pnpm --filter @fleetops/db seed:demo",
+    "db:reset:demo": "pnpm --filter @fleetops/db reset:demo",
+    "docker:up": "docker compose up -d postgis redis",
+    "docker:down": "docker compose down"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "argon2",
+      "esbuild",
+      "msgpackr-extract"
+    ]
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  }
+}

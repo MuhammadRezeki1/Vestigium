@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:16-3.4-alpine
+        env:
+          POSTGRES_USER: fleetops
+          POSTGRES_PASSWORD: fleetops_password
+          POSTGRES_DB: fleetops_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fleetops -d fleetops_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      APP_ENV: local
+      DATABASE_URL: postgresql://fleetops:fleetops_password@127.0.0.1:5432/fleetops_db
+      REDIS_URL: redis://127.0.0.1:6379
+      SESSION_SECRET: ci_session_secret_at_least_32_characters_long
+      OBJECT_STORAGE_PROVIDER: local
+      WA_PROVIDER: mock
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.15.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @fleetops/config --filter @fleetops/contracts --filter @fleetops/whatsapp --filter @fleetops/report-templates --filter @fleetops/db build
+      - run: pnpm db:migrate
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build

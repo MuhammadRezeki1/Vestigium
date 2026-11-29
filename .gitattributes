@@ -1,0 +1,18 @@
+# Normalisasi line ending: simpan LF di repo, checkout sesuai OS.
+# Kontributor Windows dan runner CI Linux akan menghasilkan diff yang sama.
+* text=auto eol=lf
+
+# Berkas biner: jangan diubah.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+
+# Lockfile dan migrasi SQL harus stabil byte-per-byte.
+pnpm-lock.yaml text eol=lf
+packages/db/migrations/*.sql text eol=lf

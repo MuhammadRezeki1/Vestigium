@@ -1,0 +1,5 @@
+.next/
+node_modules/
+dist/
+public/sw.js
+next-env.d.ts

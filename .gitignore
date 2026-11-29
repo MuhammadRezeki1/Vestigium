@@ -1,0 +1,107 @@
+# =============================================================================
+# FleetOps monorepo (pnpm workspace: apps/* + packages/*)
+# Hanya mengatur apa yang dilacak Git — tidak menghapus berkas apa pun.
+# Aturan rahasia mengikuti AGENTS.md butir 7 dan SECURITY-PRIVACY.md.
+# =============================================================================
+
+# ---- Dependensi (pnpm) ----
+node_modules/
+.pnpm-store/
+.pnp
+.pnp.*
+.yarn/cache
+.yarn/unplugged
+.yarn/install-state.gz
+
+# ---- Variabel lingkungan / rahasia ----
+# Semua .env di akar, apps/* maupun packages/* diabaikan (termasuk .env.local,
+# .env.development, .env.production, .env.*.local).
+.env
+.env.*
+# Pengecualian: template non-rahasia tetap boleh dilacak dan wajib berisi contoh
+# nilai palsu saja (lihat PROJECT-STRUCTURE.md "Konfigurasi dan perintah pengembang").
+!.env.example
+!.env.*.example
+!.env.template
+# Catatan: pnpm-lock.yaml, docker-compose.yml, packages/db/migrations/*.sql
+# dan aset apps/web/public/** sengaja TIDAK diabaikan.
+
+# ---- Hasil build & cache ----
+dist/
+build/
+out/
+.next/
+.next-dev/
+.turbo/
+.swc/
+.storybook/
+storybook-static/
+*.tsbuildinfo
+.eslintcache
+.cache/
+coverage/
+.nyc_output/
+.vitest/
+*.tgz
+
+# next-env.d.ts SENGAJA tidak diabaikan: apps/web/tsconfig.json meng-include-nya
+# dan `pnpm typecheck` (tsc --noEmit) membutuhkan tipe ambient Next.js.
+
+# ---- Log & berkas debug ----
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---- Data lokal Docker / tooling ----
+.data/
+pgdata/
+minio-data/
+
+# ---- Sertifikat & artefak privat ----
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.csr
+# PDF laporan dan bukti foto privat tidak boleh masuk repo (AGENTS.md butir 7).
+/reports/
+/storage/
+/var/
+
+# ---- Dump/cadangan database & berkas cadangan rahasia ----
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.bak
+*.backup
+*.orig
+*.rej
+.env.bak
+.env.*.bak
+.env.save
+.env.local.*
+.env*.local
+credentials.json
+service-account*.json
+
+# ---- Cache grafik codebase-memory (dapat dibuat ulang via index_repository) ----
+.codebase-memory/
+
+# ---- Editor & OS ----
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+
+# ---- Vercel ----
+.vercel
+

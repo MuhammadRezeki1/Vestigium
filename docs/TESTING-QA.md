@@ -1,0 +1,103 @@
+# Strategi uji dan QA
+
+## Gate pada CI
+
+1. Format/lint dan TypeScript strict untuk web, API, worker, contracts.
+2. Jalankan migrasi bersih pada PostgreSQL dengan ekstensi PostGIS; seed demo terpisah; lakukan uji query dan constraint.
+3. Unit test state transitions, metrik periode, policy otorisasi, dan kalkulasi jadwal timezone.
+4. Integration test API dengan PostgreSQL/Redis nyata; provider WA dan object storage dimock menurut kontrak.
+5. Browser E2E alur operator/pengemudi dan tampilan responsif; pengetesan GPS latar belakang di perangkat nyata bersifat manual.
+
+## Kasus minimum
+
+| ID | Input/aksi | Hasil wajib |
+| --- | --- | --- |
+| AUTH-01 | Driver menebak UUID job org lain | 404/403 tanpa bocor informasi. |
+| AUTH-02 | Viewer POST tugas atau jadwal | 403. |
+| AUTH-03 | Role dicabut saat session aktif | Akses berikutnya ditolak. |
+| JOB-01 | Scheduled tanpa pickup pertama dan dropoff | 422, tetap draft. |
+| JOB-02 | Dua assignment aktif ke job yang sama | Salah satu gagal 409. |
+| JOB-03 | Form baru, hapus pickup, dan kirim payload dropoff #1 langsung ke API | Tidak ada titik default; hapus pickup saat dropoff ada ditolak; API menolak rute tanpa pickup pertama/dropoff dan urutan lompat. |
+| JOB-04 | Pilih armada `in_service` melalui UI dan POST assignment langsung | Opsi UI nonaktif dan API menolak 422 dalam transaksi. |
+| MAP-02 | Operator membuka peta dengan job aktif dan lokasi pelanggan baru | Tile terang/gelap termuat tanpa CSP error; pickup/dropoff/status berwarna sama seperti driver, popup menampilkan job, pengemudi, armada; query organisasi lain tidak bocor. |
+| TRIP-SYNC-01 | Operator mencoba menambah/mengubah/menghapus stop setelah trip mulai; halaman driver terbuka | API menolak 422 dan tidak mengubah rute atau histori. Driver tetap menerima snapshot status event baru saat halaman terlihat/kembali terlihat. |
+| TRIP-01 | Dua start-trip serentak untuk kendaraan/pengemudi | Satu trip saja. |
+| GPS-01 | Kirim `sampleId` sama dua kali | Satu row, respons duplicate kedua. |
+| GPS-02 | GPS org/trip/driver lain | Ditolak tanpa insert. |
+| GPS-03 | PWA background/permission ditolak | UI stale/no GPS; rute dan marker stop tetap terlihat; arrival ditolak tanpa titik server valid; tidak membuat titik palsu. |
+| GPS-04 | Panggil API `arrived` langsung dan lewat UI dengan GPS trip belum ada, berumur >60 detik menurut `captured_at` atau `received_at`, akurasi >50 m, jarak >100 m, serta titik valid ≤100 m | API menolak empat kondisi awal dengan 422 tanpa event/status baru; hanya titik valid terbaru milik trip aktif dapat membuat `arrived`. Koordinat pada body event tidak boleh melewati validasi atau mengganti posisi event dari GPS server; retry `clientEventId` yang sudah diterima tetap idempotent. |
+| TRIP-CURRENT-01 | Driver memiliki lebih dari lima job dan membuka `/trip` | `GET /trips/current` memilih trip aktif dari DB berdasarkan membership sesi, tanpa batas halaman job atau pemilihan di FE; role selain driver ditolak. |
+| UI-02 | Driver membuka Trip pada lebar 360, 768, 1024, dan 1440 px, lalu memilih stop pada peta/timeline | Tidak ada overflow horizontal; peta fokus ke marker pilihan; sheet ponsel dapat dibuka/ditutup dengan sentuhan; aksi utama memiliki target minimal 44 px. |
+| MAP-01 | Zoom peta operator/stop picker/driver sampai batas 19 dan gagalkan satu request tile OSM | Layer raster tetap terlihat pada zoom 19; kontrol berhenti pada zoom 19, tidak ada request tile melebihi zoom 19, dan kegagalan tile tidak menjadi unhandled error console. |
+| CUST-01 | Isi nama dan alamat PT baru, keluar dari field; pilih hasil perkiraan atau klik koreksi di peta; gunakan PT sebagai dropoff | FE hanya memanggil `/customers/geocode` di backend; pickup #1 memakai koordinat yang ditinjau, dropoff dapat memakai titik PT yang sama. Alamat tak ditemukan tidak menghasilkan koordinat palsu. |
+| CUST-02 | Buat, baca, ubah, hapus pelanggan milik organisasi A; coba ID organisasi B; hapus pelanggan yang sudah dipakai job | CRUD A sukses; ID B 404; delete pelanggan terpakai 409; ganti alamat tanpa koordinat menghapus titik lama. Invalid koordinat/nama ditolak FE dan API. |
+| STOP-CRUD-01 | Tambah, ubah dan hapus titik pada job draft/scheduled; coba hapus pickup #1/dropoff terakhir; coba pada trip/event/upload historis | Rute valid berhasil dan versi bertambah; rute tidak valid 422; setelah trip/event/upload 422 tanpa perubahan atau kehilangan histori. |
+| INC-DETAIL-01 | Driver dan operator membuka daftar/detail insiden job, termasuk setelah reassign; driver menebak UUID laporan lain | Operator melihat armada/plat dari assignment saat insiden dibuat, bukan reassign baru; driver hanya laporan miliknya, UUID lain 404; lampiran dan audit tampil pada halaman, bukan modal. |
+| INC-LIST-01 | Daftar insiden >10, filter status/severity, ubah halaman, kirim `limit=100` atau status tidak dikenal | Backend mengembalikan maksimum 10 default/50 sesuai permintaan beserta total yang dibatasi organisasi/pelapor; FE meminta halaman server tanpa memuat seluruh daftar; filter tidak valid 400. |
+| STOP-01 | Failed tanpa alasan | 422. |
+| STOP-02 | Gagal kemudian tiba dan selesai | Event historis tetap ada, current status completed. |
+| STOP-03 | Dua complete dengan event ID berbeda bersamaan | Hanya satu penyelesaian final. |
+| REP-01 | Senin 09:00 WIB jadwal weekdays | Periode Minggu lokal `[00:00,00:00 berikutnya)`; WA dan PDF identik. |
+| REP-02 | Dua worker mengklaim slot sama | Satu report_run. |
+| REP-03 | Dua penerima, satu gagal | Run partial_failed, yang berhasil tidak dikirim ulang. |
+| REP-04 | WA accepted, respons hilang | Status uncertain, tidak retry otomatis hingga rekonsiliasi. |
+| REP-05 | Webhook duplikat/out-of-order | Satu transisi maju, tidak mundur. |
+| FILE-01 | Viewer org lain membuka URL PDF/bukti | Ditolak; URL pendek berakhir. |
+| GEO-01 | Dua GPS melintasi polygon sesuai aturan | Event masuk/keluar dedup; gap GPS tidak diklaim pasti. |
+
+## Pengujian perangkat nyata
+
+Android Chrome dan iOS Safari/PWA: izin lokasi, tab pindah, layar terkunci, koneksi putus/kembali, storage browser dibersihkan, file kamera, install PWA, zona waktu perangkat. Catat model/OS/browser dan hasil yang benar-benar diamati. Pelacakan background tidak masuk acceptance criteria.
+
+## Data demo
+
+Seed organisasi dan pengguna fiktif, kendaraan, 2 job multi-stop, 1 trip dengan GPS sintetis bertanda DEMO, 1 failed stop, 1 incident, 1 jadwal report nonaktif sampai penerima mengizinkan. Jangan memakai lokasi atau nomor asli sebagai seed.
+
+## Uji tambahan yang mengikat kontrak
+
+| ID | Skenario | Bukti lulus |
+| --- | --- | --- |
+| DATA-01 | FK assignment ke driver/vehicle dari org lain | PostgreSQL menolak insert/update. |
+| DATA-02 | Work order plan berbeda vehicle | FK gabungan menolak. |
+| DATA-03 | Schedule hari 0/8, time/zone invalid | 422 dan tidak ada row parsial. |
+| IDEMP-01 | Key HTTP sama/body sama lalu body berbeda | Replay hasil pertama; perubahan body 409. |
+| FILE-02 | Upload intent berhasil tetapi object tidak ada/checksum salah | Completion tidak tersimpan; orphan cleanup bekerja. |
+| CONSENT-01 | Nomor user berubah sesudah opt-in | Send diblok sampai consent baru. |
+| CONSENT-02 | Opt-out setelah run terbuat sebelum submit | Tidak ada panggilan provider; error final bukan retry. |
+| TIME-01 | Jadwal timezone dengan DST gap/fold | Kebijakan occurrence tunggal sesuai laporan, periode dihitung lewat midnight lokal. |
+| REPORT-06 | submitted tanpa webhook | UI tetap submitted/generated, tidak mengaku delivered. |
+| REPORT-07 | Semua delivery delivered dan campuran failed | completed dan partial_failed sesuai definisi. |
+| UI-01 | Marker > stale threshold dan never seen | Label teks + waktu, tidak ada “live” palsu. |
+| INC-01 | `POST /incidents` tipe `manual` tanpa `typeDetail`, `typeDetail` pada tipe preset, deskripsi < 10 karakter, atau subjek ganda/kosong | Kontrak bersama diuji di `apps/api/test/incidents.spec.ts`; API memvalidasi ulang dan membalas 400 tanpa menulis insiden/event. |
+| INC-02 | Driver melapor insiden untuk job/kendaraan yang bukan assignment-nya | API membalas 403/404 dari pengecekan ownership server; laporan tidak tersimpan. |
+| INC-MEDIA-01 | Upload JPEG/PNG/WebP/MP4/WebM dengan byte, ukuran dan checksum benar; lalu laporkan insiden | Intent berumur 30 menit; media tersimpan privat, dihubungkan ke insiden dan tersedia hanya lewat endpoint download berizin. |
+| INC-MEDIA-02 | Kirim SVG/HTML, MIME palsu, signature mismatch, checksum salah, file > batas, uploadId tenant/actor/subjek lain, dan attachment ID milik driver lain | Ditolak 4xx sebelum attach; file tidak bisa diunduh lintas organisasi/pelapor; tak ada URL storage publik. |
+| INC-MEDIA-03 | Dua retry PUT paralel untuk upload intent yang sama; mutasi upload tanpa CSRF | Hanya satu PUT mengubah status `pending`; retry ditolak setelah status berubah dan tidak menghapus objek valid. Mutasi tanpa CSRF ditolak sebelum parser membaca body besar. |
+| UI-INC-01 | Buka `/report-incident` dengan query `jobId`/`vehicleId` dan hydration lambat | SSR dan render pertama browser sama-sama menampilkan skeleton; setelah hydration form memanggil `GET /incidents/report-context` untuk tepat satu subjek, dan tombol kirim aktif hanya bila backend mengakui ownership. UUID buruk atau subjek di luar assignment ditolak backend; formulir tidak menampilkan sukses buatan. |
+| XSS-01 | Deskripsi insiden, alamat stop, nama job/kendaraan berisi markup `<script>` / atribut event | Ditampilkan sebagai teks; popup MapLibre tidak mengeksekusi markup. Header CSP nonce aktif pada response web. |
+| JOB-LIST-01 | Filter `GET /jobs` (`search`, `date`/`dateFrom`/`dateTo`, `status`, `assignmentStatus` termasuk `unassigned`, `vehicleId`, `progress`, `sort`) divalidasi; nilai enum/tanggal/UUID tak dikenal | Ditest di `apps/api/test/jobs-query.spec.ts`; API membalas 400 `INVALID_FILTER`, bukan 500 atau daftar kosong. |
+| JOB-LIST-02 | Keyset cursor `(plannedDate, createdAt, id)` dipakai lintas halaman untuk keempat `sort` | Sweep sampai `nextCursor` habis menghasilkan seluruh baris org tanpa duplikasi dan urutan monoton; cursor rusak/`sort` berbeda → 400 `INVALID_CURSOR`. |
+| JOB-LIST-03 | Driver memanggil `GET /jobs` dan `GET /jobs/:id` untuk penugasan driver lain | Scope `EXISTS` per membership + filter `driver_membership_id`; detail driver lain 404 dan `assignment` yang tampil selalu milik pemanggil. |
+| JOB-LIST-04 | Driver membuka “Live GPS & Trip” untuk penugasan `in_progress` | Payload memuat `assignment.tripId`/`vehicleId`; trip yang sudah `ended_at` tidak memulai tracker (server menolak titik dengan 422 `INVALID_STATE`). |
+
+Untuk pengujian lintas tenant, gunakan dua org dan ID yang benar-benar ada sehingga tes memeriksa otorisasi, bukan sekadar 404 resource yang memang tidak ada. Untuk race test jalankan dua transaksi paralel terhadap DB nyata; uji unit sequential tidak membuktikan partial unique.
+
+## Bukti verifikasi implementasi terakhir
+
+| ID | Skenario | Hasil yang diamati |
+| --- | --- | --- |
+| SEC-01 | Login dengan sandi lama demo (`DemoPassword123!`) | `401 UNAUTHENTICATED`; bypass telah dihapus. |
+| SEC-02 | POST tanpa `X-CSRF-Token` atau dengan Origin di luar allowlist | `403 FORBIDDEN`. |
+| SEC-03 | Login melebihi 10 kali/15 menit | `429 RATE_LIMITED` + `Retry-After`. |
+| AUTH-ROTATE | Switch organisasi | Cookie sesi berubah; session lama `401`; active org baru benar. |
+| GPS-01/WS-01 | Kirim sampel sama dua kali + event WebSocket | Pertama `accepted`, kedua `duplicate`; event hanya diterima room org setelah HTTP 200 dan memuat `tripId`, `capturedAt`, `receivedAt`. |
+| GPS-03 | `capturedAt` 30 jam lalu | `rejected` dengan alasan toleransi. |
+| FILE-02/PROOF-01 | Dropoff tanpa bukti; upload intent + PUT + confirm + complete | Tanpa bukti `422`; setelah verified `completed`; unduh driver `200 image/png`; org lain `404`. |
+| AUTH-01 | Org B membuka job/trip/PDF org A | `404`. |
+| GEO-01 | Titik dalam → dalam → luar pada polygon | Event `entered` lalu `exited`; titik dalam kedua tidak menggandakan event. |
+| REASSIGN-01 | Accept→start→abort; cancel beralasan; reassign | Job kembali `scheduled`, assignment `canceled` dengan reason, insiden `manual` + `type_detail`, `assignment_events` mencatat accepted/started/ended/assigned/canceled. |
+| REP-01/TIME-01 | Test run jadwal Asia/Jakarta | Periode `2026-11-19T17:00Z`–`2026-11-20T17:00Z` (24 jam lokal); unit test London 23/25 jam lulus. |
+| REPORT-06 | Provider mock | Delivery `submitted`, bukan `delivered`; PDF nyata diawali `%PDF-` (≈83 KB). |
+| REP-05 | Webhook signature valid/duplikat | Signature salah `401`; status maju ke `delivered`, tidak mundur. |
+| MAINT-01 | Work order `open→in_progress→done` lalu `open` | Dua transisi pertama sukses; regresi `422`. CSV `text/csv` dengan header benar. |
+| MIGRATE-01 | Migrasi pada database kosong | 11 migrasi + 34 tabel berhasil. |
