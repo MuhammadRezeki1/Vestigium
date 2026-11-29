@@ -52,6 +52,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @fleetops/config --filter @fleetops/contracts --filter @fleetops/whatsapp --filter @fleetops/report-templates --filter @fleetops/db build
       - run: pnpm db:migrate
+      - run: pnpm db:seed:demo
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
