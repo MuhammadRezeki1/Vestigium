@@ -9,6 +9,7 @@ import {
   HttpCode,
   HttpException,
   HttpStatus,
+  Header,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { AuthService } from './auth.service.js';
@@ -17,6 +18,7 @@ import { RedisService } from '../../common/redis.service.js';
 import { FleetOpsRequest } from '../../common/types.js';
 import { LoginSchema, SwitchOrganizationSchema } from '@fleetops/contracts';
 import { config } from '@fleetops/config';
+import crypto from 'crypto';
 
 const SESSION_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
 
@@ -46,6 +48,20 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly redis: RedisService
   ) {}
+
+  @Get('ws-ticket')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(SessionGuard)
+  async createWebSocketTicket(@Req() req: FleetOpsRequest) {
+    const sessionId = req.cookies?.['fleetops_session'];
+    if (!sessionId) {
+      throw new HttpException('Session cookie required', HttpStatus.UNAUTHORIZED);
+    }
+
+    const ticket = crypto.randomBytes(32).toString('base64url');
+    await this.redis.client.set(`ws-ticket:${ticket}`, sessionId, 'EX', 60);
+    return { data: { ticket } };
+  }
 
   @Post('login')
   @HttpCode(200)

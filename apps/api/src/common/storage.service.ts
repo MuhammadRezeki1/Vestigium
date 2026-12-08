@@ -37,9 +37,9 @@ export class StorageService implements OnModuleInit {
 
     if (config.OBJECT_STORAGE_PROVIDER === 's3') {
       this.s3 = new S3Client({
-        region: 'us-east-1',
+        region: config.OBJECT_STORAGE_REGION,
         endpoint: config.OBJECT_STORAGE_ENDPOINT,
-        forcePathStyle: true,
+        forcePathStyle: config.OBJECT_STORAGE_FORCE_PATH_STYLE,
         credentials: {
           accessKeyId: config.OBJECT_STORAGE_ACCESS_KEY,
           secretAccessKey: config.OBJECT_STORAGE_SECRET_KEY,

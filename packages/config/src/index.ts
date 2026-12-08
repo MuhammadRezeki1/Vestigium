@@ -21,6 +21,8 @@ const ConfigSchema = z.object({
   OBJECT_STORAGE_LOCAL_DIR: z.string().optional().default(''),
   OBJECT_STORAGE_ENDPOINT: z.string().default('http://localhost:9005'),
   OBJECT_STORAGE_BUCKET: z.string().default('fleetops-proofs'),
+  OBJECT_STORAGE_REGION: z.string().default('us-east-1'),
+  OBJECT_STORAGE_FORCE_PATH_STYLE: z.enum(['true', 'false']).default('true').transform((value) => value === 'true'),
   OBJECT_STORAGE_ACCESS_KEY: z.string().default('minioadmin'),
   OBJECT_STORAGE_SECRET_KEY: z.string().default('minioadmin'),
   WA_PROVIDER: z.enum(['mock', 'meta']).default('mock'),

@@ -1,5 +1,15 @@
 # Deployment dan operasi
 
+## Target Vercel + Railway untuk demo awal
+
+- Vercel: satu proyek dari `apps/web` pada repo GitHub; framework Next.js, sumber paket workspace di luar root directory harus disertakan. Build command dari root repo: `pnpm --filter @fleetops/web... build`. Set `API_PROXY_ORIGIN=https://<domain-api-railway>` (tanpa slash akhir) dan `NEXT_PUBLIC_WS_URL` ke origin API yang sama. `API_PROXY_ORIGIN` wajib pada build Vercel; web mem-proxy `/api/v1/*` tetapi Socket.IO tersambung langsung ke Railway.
+- Railway: satu proyek dengan layanan `api`, `worker`, PostGIS, Redis, dan bucket privat. Layanan kode memakai root repo `/`, `RAILWAY_DOCKERFILE_PATH=/deploy/Dockerfile.railway`. API memakai CMD default; worker start command `pnpm --filter @fleetops/worker start`. API pre-deploy command `pnpm --filter @fleetops/db migrate`; jangan pasang migrasi yang sama pada worker. API public domain dan health path `/api/v1/health`; worker tidak mendapat public domain. Docker image memasang Chromium untuk render PDF.
+- PostGIS harus tersedia sebelum migrasi `0001_extensions.sql`; PostgreSQL biasa tanpa paket PostGIS gagal. Redis dipakai sesi dan antrean; keduanya tersedia melalui variable reference privat Railway.
+- API dan worker memakai `DATABASE_URL`, `REDIS_URL`, `SESSION_SECRET`, `APP_ENV=demo` (atau `production` setelah gate produksi), `NODE_ENV=production`, `APP_BASE_URL=https://<domain-web-vercel>`, `API_PUBLIC_BASE_URL=https://<domain-api-railway>`, `WA_PROVIDER=mock` untuk demo. Set CORS hanya origin web. `PORT` mengikuti port layanan Railway.
+- Object storage production/demo publik memakai `OBJECT_STORAGE_PROVIDER=s3`; bucket Railway baru memerlukan `OBJECT_STORAGE_FORCE_PATH_STYLE=false`, `OBJECT_STORAGE_REGION=auto`, dan endpoint/bucket/akses dari variable reference Railway. Jangan memakai disk container untuk bukti/PDF yang harus bertahan restart.
+- Cookie sesi diterbitkan pada origin web melalui proxy `/api`, sementara WebSocket mengambil tiket sekali pakai melalui `GET /api/v1/auth/ws-ticket` dan menyambung langsung ke API. Uji login, CSRF, tiket replay, dan reconnect pada dua domain publik. Tiket hidup 60 detik dan tidak boleh masuk log/cache.
+- Seed demo hanya pada lingkungan demo dan secara eksplisit, setelah migrasi. Set `DEMO_SEED_PASSWORD` acak minimal 12 karakter di Railway sebelum seed; tidak ada sandi bawaan. Production menolak seed. Lakukan smoke test sebelum mengumumkan URL; aktifkan backup DB dan kebijakan retensi bucket sesuai keputusan pemilik.
+
 ## Lingkungan
 
 - `local`: Docker Compose PostGIS, Redis, MinIO, API, worker, Next.js; mock WhatsApp default.

@@ -7,6 +7,7 @@
 | Produk | Armada dan pengiriman multi-stop untuk portofolio. |
 | Client | Next.js PWA: operator + driver; lokasi foreground saja. |
 | Server | NestJS API dan worker terpisah, Postgres/PostGIS, Redis/BullMQ. |
+| Hosting demo awal | Next.js di Vercel; API, worker, PostGIS, Redis, dan bucket privat di Railway. Alamat bawaan provider boleh dipakai untuk demo awal; akses akun, biaya, domain produksi, backup, dan retensi tetap keputusan pemilik. |
 | Template | shadcn/ui dashboard-01, MapLibre untuk peta. |
 | Auth | Sesi cookie server, RBAC empat role + resource/tenant checks. |
 | Laporan | Hari sebelumnya dalam zona IANA, PDF + template WhatsApp dengan dokumen. |

@@ -2,6 +2,7 @@
   "name": "fleetops-monorepo",
   "version": "1.0.0",
   "private": true,
+  "packageManager": "pnpm@10.34.9",
   "description": "GPS Tracking / FleetOps - Complete Implementation",
   "scripts": {
     "dev": "pnpm --parallel --filter @fleetops/* dev",

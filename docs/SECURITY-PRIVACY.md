@@ -11,6 +11,7 @@ Titik pool awal adalah data lokasi organisasi. API armada membatasinya ke Admin/
 ## Kontrol teknis
 
 - HTTPS/HSTS di publik; sesi cookie HttpOnly/Secure/SameSite, CSRF token mutasi, rate limit login dan GPS; rotasi session setelah login.
+- Tiket WebSocket untuk origin API terpisah dihasilkan hanya dari sesi cookie sah, disimpan di Redis selama 60 detik, dikonsumsi atomik sekali, dan tidak di-cache atau dicatat. Gateway tetap memeriksa sesi serta membership DB saat koneksi.
 - Query tenant selalu scoping `organization_id`; FK gabungan mencegah referensi lintas tenant. Uji IDOR pada URL, export PDF, file dan room WebSocket.
 - Password Argon2id; rahasia via environment/secret manager. Tidak log header Authorization, cookie, password, token WA atau URL upload bertanda tangan.
 - Foto/PDF di bucket privat; akses melalui URL singkat setelah cek role/tenant, validasi MIME dengan file sniffing, batas ukuran, checksum, sanitasi nama file, dan proses antimalware bila diperlukan.

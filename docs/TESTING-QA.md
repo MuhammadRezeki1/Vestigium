@@ -30,6 +30,8 @@
 | AUTH-01 | Driver menebak UUID job org lain | 404/403 tanpa bocor informasi. |
 | AUTH-02 | Viewer POST tugas atau jadwal | 403. |
 | AUTH-03 | Role dicabut saat session aktif | Akses berikutnya ditolak. |
+| AUTH-WS-01 | Ambil tiket WebSocket dengan cookie sah, sambung dua kali dengan tiket sama, lalu cabut sesi/membership | Hanya sambungan pertama berhasil; tiket replay, kedaluwarsa, sesi dicabut, atau membership tidak aktif tidak mendapat room. Respons tiket `no-store`. |
+| DEPLOY-01 | Jalankan web di Vercel dan API/worker/PostGIS/Redis/storage di Railway | Login melalui `/api` pada origin web, sambungan `/ws` langsung ke API, unggah/download privat, migrasi, PDF, dan health endpoint berhasil. |
 | JOB-01 | Scheduled tanpa pickup pertama dan dropoff | 422, tetap draft. |
 | JOB-02 | Dua assignment aktif ke job yang sama | Salah satu gagal 409. |
 | JOB-03 | Form baru, hapus pickup, dan kirim payload dropoff #1 langsung ke API | Tidak ada titik default; hapus pickup saat dropoff ada ditolak; API menolak rute tanpa pickup pertama/dropoff dan urutan lompat. |

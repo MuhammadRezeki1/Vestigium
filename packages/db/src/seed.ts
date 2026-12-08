@@ -1,4 +1,5 @@
 import argon2 from 'argon2';
+import { config } from '@fleetops/config';
 import { fileURLToPath } from 'url';
 import { pool, withTransaction } from './index.js';
 import {
@@ -18,7 +19,13 @@ import {
 export async function seedDemoData() {
   console.log('--- Starting Demo Seed ---');
 
-  const defaultPassword = 'FleetOps2026!';
+  if (config.APP_ENV === 'production') {
+    throw new Error('Demo seed is forbidden in production');
+  }
+  const defaultPassword = process.env.DEMO_SEED_PASSWORD || '';
+  if (defaultPassword.length < 12) {
+    throw new Error('DEMO_SEED_PASSWORD must be at least 12 characters');
+  }
   const passwordHash = await argon2.hash(defaultPassword, {
     type: argon2.argon2id,
   });

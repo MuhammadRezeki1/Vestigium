@@ -11,6 +11,7 @@ Sukses: `{ "data": ..., "meta": ... }`. Paginated: `meta.nextCursor`, `meta.limi
 | Method/path | Izin | Inti payload/hasil |
 | --- | --- | --- |
 | `POST /auth/login` | Publik | email/password; Set-Cookie session HttpOnly/Secure/SameSite, hasil profil & memberships. Jika user memiliki beberapa membership aktif dan belum mempunyai konteks sesi, server memilih membership aktif yang paling awal dibuat secara deterministik; user dapat berpindah melalui endpoint switch. |
+| `GET /auth/ws-ticket` | Login dengan cookie sesi | `{ticket}` acak sekali pakai, TTL 60 detik, `Cache-Control: no-store`. Browser memintanya melalui origin web sebelum menyambung langsung ke `/ws` pada origin API. Tiket ditukar atomik di Redis; izin room tetap dari membership sesi dan DB. |
 | `POST /auth/logout` | Login | revoke session. |
 | `GET /me` | Login | user, membership organisasi aktif, role. |
 | `POST /auth/switch-organization` | Login | `organizationId` milik user; server merotasi session ID (cookie baru) dan CSRF token lama tidak berlaku. |
@@ -89,6 +90,8 @@ Contoh GPS: `POST /trips/UUID/gps-points` dengan body `{"samples":[{"sampleId":"
 | `GET /whatsapp/webhook` dan `POST /whatsapp/webhook` | Meta | verifikasi subscription/tanda tangan dan update status message secara idempotent. |
 
 ## WebSocket
+
+Pada domain web/API terpisah, klien mengirim tiket `GET /auth/ws-ticket` lewat `handshake.auth.ticket`; tiket tidak boleh dicatat atau dipakai ulang.
 
 Namespace/path `/ws`; sesi sama dengan API dan `CORS_ALLOWED_ORIGINS`; otorisasi server. Room `org:{orgId}:fleet` hanya Admin/Operator/Viewer organisasi itu; `driver:{membershipId}` hanya pemilik. Event `vehicle.position.updated` diterbitkan **setelah commit** ingest GPS dan memuat `{vehicleId,tripId,latitude,longitude,accuracyM,capturedAt,receivedAt,freshnessStatus}` (tanpa `sampleId`); `job.status.changed`, `incident.changed`, dan `geofence.event` (`{geofenceId,geofenceName,tripId,eventType,occurredAt}`). Jangan menerima `orgId`/room dari client sebagai bukti izin. Client wajib fetch snapshot ulang saat reconnect; event tidak menggantikan DB state.
 

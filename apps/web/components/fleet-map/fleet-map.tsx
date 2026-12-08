@@ -358,16 +358,22 @@ export function FleetMap() {
   // Langganan event GPS nyata. Event tidak menggantikan snapshot DB; setelah
   // reconnect kita fetch ulang snapshot agar tidak kehilangan titik.
   useEffect(() => {
-    // Next.js rewrite tidak mem-proxy WebSocket. Sambungkan langsung ke API
-    // (cookie SameSite tetap terkirim untuk localhost) atau set
-    // NEXT_PUBLIC_WS_URL ke origin API saat deployment.
+    // Socket connects directly to the API. Fetch a short-lived single-use
+    // ticket via the same-origin API proxy so cross-domain cookies are not needed.
     const wsBase =
       process.env.NEXT_PUBLIC_WS_URL ||
       `${window.location.protocol}//${window.location.hostname}:3001`;
 
     const socket: Socket = io(`${wsBase.replace(/\/$/, '')}/ws`, {
       path: '/ws',
-      withCredentials: true,
+      auth: async (callback) => {
+        try {
+          const { ticket } = await apiFetch<{ ticket: string }>('/auth/ws-ticket');
+          callback({ ticket });
+        } catch {
+          callback({ ticket: '' });
+        }
+      },
       transports: ['websocket', 'polling'],
       reconnection: true,
     });

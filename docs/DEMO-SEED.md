@@ -1,6 +1,6 @@
 # Data Demo dan Skrip Presentasi Portofolio
 
-Data di bawah seluruhnya fiktif. Seed demo harus idempotent menurut `reference_no`, `email`, dan `code` scoped organisasi; dijalankan dengan perintah khusus pada environment demo, bukan saat deploy produksi. Password demo melalui environment/seed CLI, tidak ditanam dalam repo atau dokumen publik.
+Data di bawah seluruhnya fiktif. Seed demo harus idempotent menurut `reference_no`, `email`, dan `code` scoped organisasi; dijalankan dengan perintah khusus pada environment demo, bukan saat deploy produksi. Semua lingkungan mewajibkan `DEMO_SEED_PASSWORD` minimal 12 karakter dari secret environment; production menolak seed. Password demo tidak ditanam dalam repo atau dokumen publik.
 
 ## Dataset minimum
 

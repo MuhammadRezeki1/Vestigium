@@ -33,9 +33,14 @@ export class FleetGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   async handleConnection(client: Socket) {
     try {
-      // Extract session cookie or auth token
+      // A single-use ticket allows a browser on a separate web domain to
+      // authenticate without exposing its HttpOnly session cookie to JS.
       const cookieHeader = client.handshake.headers.cookie;
-      let sessionId = client.handshake.auth?.token;
+      const ticket = client.handshake.auth?.ticket;
+      let sessionId: string | null | undefined;
+      if (typeof ticket === 'string' && /^[A-Za-z0-9_-]{43}$/.test(ticket)) {
+        sessionId = await this.redis.client.getdel(`ws-ticket:${ticket}`);
+      }
 
       if (!sessionId && cookieHeader) {
         const match = cookieHeader.match(/fleetops_session=([^;]+)/);
