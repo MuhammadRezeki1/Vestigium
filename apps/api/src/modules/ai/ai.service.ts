@@ -6,9 +6,10 @@ import { RedisService } from '../../common/redis.service.js';
 import { AuthenticatedMembership } from '../../common/types.js';
 import { DashboardService } from '../dashboard/dashboard.service.js';
 
-export const AI_PROVIDERS = ['openrouter', 'openai', 'anthropic', 'deepseek'] as const;
+export const AI_PROVIDERS = ['9router', 'openrouter', 'openai', 'anthropic', 'deepseek'] as const;
 export type AiProvider = typeof AI_PROVIDERS[number];
 const ENDPOINTS: Record<AiProvider, string> = {
+  '9router': `${config.NINE_ROUTER_BASE_URL.replace(/\/$/, '')}/v1/chat/completions`,
   openrouter: 'https://openrouter.ai/api/v1/chat/completions',
   openai: 'https://api.openai.com/v1/chat/completions',
   anthropic: 'https://api.anthropic.com/v1/messages',

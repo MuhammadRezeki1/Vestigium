@@ -28,7 +28,7 @@ Sukses: `{ "data": ..., "meta": ... }`. Paginated: `meta.nextCursor`, `meta.limi
 
 ## Asisten AI dan koneksi provider
 
-Semua endpoint di bawah memakai sesi organisasi aktif; klien tidak dapat mengirim `organizationId` atau role. Key tidak pernah keluar dari server dalam respons. Provider yang didukung: `openrouter`, `openai`, `anthropic`, `deepseek`.
+Semua endpoint di bawah memakai sesi organisasi aktif; klien tidak dapat mengirim `organizationId` atau role. Key tidak pernah keluar dari server dalam respons. Provider yang didukung: `9router`, `openrouter`, `openai`, `anthropic`, `deepseek`. 9Router memakai endpoint kompatibel OpenAI dan base URL server `NINE_ROUTER_BASE_URL` (default `https://9router.com`), bukan URL bebas dari klien.
 
 | Method/path | Izin | Kontrak |
 | --- | --- | --- |

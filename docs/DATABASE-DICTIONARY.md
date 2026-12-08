@@ -49,7 +49,7 @@ Validasi pendaftaran kendaraan: `code` 1–50 karakter `[A-Z0-9-]` setelah upper
 
 ## Laporan
 
-`ai_provider_credentials` menyimpan koneksi AI per organisasi: `organization_id UUID` FK organisasi, `provider text` (`openrouter/openai/anthropic/deepseek`), `encrypted_api_key text` (AES-256-GCM dengan AAD organisasi/provider), `model text`, `is_active bool`, `created_at`, `updated_at`. PK `(organization_id,provider)` dan partial unique index `is_active=true` memastikan satu provider aktif per organisasi. Key plaintext tidak pernah dikembalikan API.
+`ai_provider_credentials` menyimpan koneksi AI per organisasi: `organization_id UUID` FK organisasi, `provider text` (`9router/openrouter/openai/anthropic/deepseek`), `encrypted_api_key text` (AES-256-GCM dengan AAD organisasi/provider), `model text`, `is_active bool`, `created_at`, `updated_at`. PK `(organization_id,provider)` dan partial unique index `is_active=true` memastikan satu provider aktif per organisasi. Key plaintext tidak pernah dikembalikan API.
 
 `ai_provider_events` adalah audit append-only perubahan koneksi: `id`, `organization_id`, `provider`, `actor_membership_id`, `action` (`saved/deleted`), `model?`, `created_at`. FK gabungan memastikan actor berasal dari organisasi yang sama; event tidak pernah menyimpan key.
 

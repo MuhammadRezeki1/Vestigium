@@ -57,7 +57,7 @@ erDiagram
 
 ## Laporan
 
-Ekstensi: `organizations (1) -> (0..4) ai_provider_credentials`; PK `(organization_id,provider)` dan partial unique `is_active` membatasi satu provider aktif. `organizations (1) -> (0..n) ai_provider_events` menyimpan audit tanpa key. `report_deliveries (1) -> (0..n) report_delivery_events` dengan FK gabungan `(organization_id,delivery_id)`; event acknowledgement append-only ditulis pada transaksi yang sama dengan current status delivery.
+Ekstensi: `organizations (1) -> (0..5) ai_provider_credentials`; PK `(organization_id,provider)` dan partial unique `is_active` membatasi satu provider aktif. `organizations (1) -> (0..n) ai_provider_events` menyimpan audit tanpa key. `report_deliveries (1) -> (0..n) report_delivery_events` dengan FK gabungan `(organization_id,delivery_id)`; event acknowledgement append-only ditulis pada transaksi yang sama dengan current status delivery.
 
 ```mermaid
 erDiagram

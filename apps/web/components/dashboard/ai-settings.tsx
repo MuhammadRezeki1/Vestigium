@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import { apiFetch } from '@/lib/api-client';
 import { useToast } from '@/components/ui/notification';
 
-type Provider = 'openrouter' | 'openai' | 'anthropic' | 'deepseek';
+type Provider = '9router' | 'openrouter' | 'openai' | 'anthropic' | 'deepseek';
 type Row = { provider: Provider; model: string; isActive: boolean; updatedAt: string };
 const providers: { id: Provider; name: string; link: string }[] = [
+  { id: '9router', name: '9Router', link: 'https://9router.github.io/en/getting-started/quick-start/' },
   { id: 'openrouter', name: 'OpenRouter', link: 'https://openrouter.ai/keys' },
   { id: 'openai', name: 'OpenAI (GPT)', link: 'https://platform.openai.com/api-keys' },
   { id: 'anthropic', name: 'Anthropic (Claude)', link: 'https://console.anthropic.com/settings/keys' },
@@ -16,7 +17,7 @@ const providers: { id: Provider; name: string; link: string }[] = [
 export function AiSettings() {
   const { success, error } = useToast();
   const [rows, setRows] = useState<Row[]>([]);
-  const [provider, setProvider] = useState<Provider>('openrouter');
+  const [provider, setProvider] = useState<Provider>('9router');
   const [model, setModel] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [active, setActive] = useState(true);
@@ -31,7 +32,7 @@ export function AiSettings() {
     const current = rows.find((row) => row.provider === provider);
     setModel(current?.model ?? '');
     setApiKey('');
-    setActive(current?.isActive ?? false);
+    setActive(current?.isActive ?? !rows.some((row) => row.isActive));
   }, [provider, rows]);
 
   async function save() {

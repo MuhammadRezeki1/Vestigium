@@ -31,6 +31,7 @@ const ConfigSchema = z.object({
   WAHA_SESSION: z.string().default('default'),
   WAHA_WEBHOOK_HMAC_KEY: z.string().default(''),
   AI_ENCRYPTION_KEY: z.string().default(''),
+  NINE_ROUTER_BASE_URL: z.string().url().default('https://9router.com'),
   WHATSAPP_PHONE_NUMBER_ID: z.string().default('mock_phone_number_id'),
   WHATSAPP_ACCESS_TOKEN: z.string().default('mock_access_token'),
   WHATSAPP_WEBHOOK_VERIFY_TOKEN: z.string().default('fleetops_webhook_secret_token'),

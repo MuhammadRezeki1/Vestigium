@@ -9,6 +9,7 @@
 | AI-01 | Admin A simpan key, Viewer/Operator/tenant B meminta daftar atau mengubah key | Hanya Admin A; respons tidak memuat plaintext; tenant B terisolasi. |
 | AI-02 | Analisis `runId` tenant B, prompt memuat instruksi meminta rahasia | 404 untuk tenant B; prompt hanya diberi metrik agregat dan tidak ada key/PDF/nomor/koordinat. |
 | AI-03 | Rate limit 12 permintaan per jam per membership | Permintaan ke-13 ditolak 429; provider tidak dipanggil. |
+| AI-04 | Simpan key 9Router dan OpenRouter pada organisasi yang sama | Pemilihan 9Router memanggil endpoint 9Router, bukan OpenRouter; hanya satu provider aktif. |
 
 ## Registrasi armada (FR-02A)
 
