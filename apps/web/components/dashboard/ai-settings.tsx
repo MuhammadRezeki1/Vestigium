@@ -24,8 +24,8 @@ export function AiSettings() {
   const [busy, setBusy] = useState(false);
 
   async function load() {
-    const response = await apiFetch<{ data: Row[] }>('/ai/providers');
-    setRows(response.data);
+    const rows = await apiFetch<Row[]>('/ai/providers');
+    setRows(rows);
   }
   useEffect(() => { load().catch(() => error('Gagal memuat koneksi AI')); }, []);
   useEffect(() => {
