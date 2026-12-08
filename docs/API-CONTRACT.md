@@ -26,6 +26,21 @@ Sukses: `{ "data": ..., "meta": ... }`. Paginated: `meta.nextCursor`, `meta.limi
 | `GET /customers/geocode?address=` | Admin/Operator | Alamat 8–500 karakter dicari oleh backend melalui adapter Photon; hasil satu perkiraan `{latitude,longitude,label}`. Kegagalan provider `502`, tak ditemukan `404`, geocoder production/staging belum dikonfigurasi `503`; operator dapat memilih titik manual di peta. FE tidak memanggil geocoder langsung. Pencarian hanya ketika alamat selesai diisi, dengan cache dan pembatasan request server. |
 | `GET/PATCH/DELETE /customers/:id` | Admin/Operator; Viewer GET | Baca/ubah/hapus pelanggan dalam organisasi sesi. PATCH pasangan koordinat bersama alamat, alamat yang berubah tanpa koordinat menghapus lokasi lama. DELETE pelanggan yang sudah direferensikan job menghasilkan `409 CUSTOMER_IN_USE`; ID tidak valid `400`, lintas organisasi `404`. |
 
+## Asisten AI dan koneksi provider
+
+Semua endpoint di bawah memakai sesi organisasi aktif; klien tidak dapat mengirim `organizationId` atau role. Key tidak pernah keluar dari server dalam respons. Provider yang didukung: `openrouter`, `openai`, `anthropic`, `deepseek`.
+
+| Method/path | Izin | Kontrak |
+| --- | --- | --- |
+| `GET /ai/providers` | Admin | Daftar `{provider,model,isActive,updatedAt}` organisasi sesi, tanpa key. |
+| `PUT /ai/providers/:provider` | Admin | `{apiKey?,model,isActive}`; key wajib saat pertama membuat koneksi, kosong berarti pertahankan key lama. Satu provider aktif; simpan secara transaksional. |
+| `DELETE /ai/providers/:provider` | Admin | Hapus key organisasi sesi. |
+| `POST /ai/providers/:provider/test` | Admin | Panggil provider dengan pesan uji kecil; hasil hanya status koneksi/model. Dibatasi 12 panggilan AI per jam per membership. |
+| `POST /ai/ask` | Admin/Operator | `{question}` 3–1000 karakter; server menambahkan KPI agregat organisasi aktif. Hasil `{answer,provider,model,generatedAt}`. |
+| `POST /ai/reports/:runId/analyze` | Admin/Operator | Ringkasan metrik dan kualitas data dari snapshot laporan organisasi sesi; ID organisasi lain `404`. PDF, nama, nomor, dan koordinat tidak dikirim ke provider. |
+
+`POST /whatsapp/waha/webhook` menerima hanya webhook WAHA dengan HMAC SHA-512 pada raw body; `message.ack` mengubah status delivery berdasarkan message ID dan tidak menurunkan status yang lebih final.
+
 ## Tugas dan eksekusi
 
 | Method/path | Izin | Inti payload/hasil |

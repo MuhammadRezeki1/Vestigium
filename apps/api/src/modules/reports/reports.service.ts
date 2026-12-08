@@ -47,6 +47,9 @@ export class ReportsService {
       accessToken: config.WHATSAPP_ACCESS_TOKEN,
       templateName: config.WHATSAPP_TEMPLATE_NAME,
       templateLanguage: 'id',
+      wahaBaseUrl: config.WAHA_BASE_URL,
+      wahaApiKey: config.WAHA_API_KEY,
+      wahaSession: config.WAHA_SESSION,
     };
   }
 

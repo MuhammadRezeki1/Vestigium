@@ -72,3 +72,9 @@ Tugas canceled tidak menerima assignment/trip baru; job completed terminal. Aksi
 ## Kontrak peristiwa dan outbox
 
 Setelah transaksi commit, WebSocket/queue event membawa ID, org, tipe, versi/timestamp; konsumen memuat state dari DB bila perlu. Untuk reliabilitas tinggi, tambahkan transactional outbox table di migrasi berikutnya; pada MVP demo, publish setelah commit dengan mekanisme retry dan polling fallback, serta catat kemungkinan event hilang. UI refresh snapshot setelah reconnect. Jangan mengirim event sebelum commit.
+
+## Provider WAHA dan AI
+
+Sesi WAHA harus berstatus `WORKING` setelah pemilik memindai QR sebelum API mengirim dokumen. Respons `/api/sendFile` dengan message ID mengubah delivery ke `submitted`; timeout/5xx/ID hilang menjadi `uncertain` agar tidak diulang tanpa rekonsiliasi. Webhook HMAC `message.ack` mengubah status secara monoton (`submitted -> sent -> delivered -> read`) dan menulis `report_delivery_events` pada transaksi yang sama. `ERROR` boleh menandai `failed` sebelum status delivered/read, tetapi acknowledgement lebih akhir dapat memperbaikinya.
+
+Konfigurasi AI: Admin membuat/mengganti key terenkripsi, memilih satu provider aktif, dan dapat menguji koneksi. Permintaan asisten/analisis mengambil organisasi dari membership sesi; rate limit per membership dan satu panggilan provider per request. Tidak ada state tugas/armada yang diubah oleh jawaban AI.

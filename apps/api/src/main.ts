@@ -20,7 +20,7 @@ function csrfProtection(allowedOrigins: string[]) {
     if (!UNSAFE_METHODS.has(req.method)) return next();
 
     // Webhook provider tidak memakai cookie sesi dan memverifikasi signature.
-    if (req.path.startsWith('/api/v1/whatsapp/webhook')) return next();
+    if (req.path === '/api/v1/whatsapp/webhook' || req.path === '/api/v1/whatsapp/waha/webhook') return next();
 
     const usesBearer = req.headers.authorization?.startsWith('Bearer ');
     if (usesBearer) return next();

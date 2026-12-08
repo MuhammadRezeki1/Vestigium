@@ -1,0 +1,78 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { apiFetch } from '@/lib/api-client';
+import { useToast } from '@/components/ui/notification';
+
+type Provider = 'openrouter' | 'openai' | 'anthropic' | 'deepseek';
+type Row = { provider: Provider; model: string; isActive: boolean; updatedAt: string };
+const providers: { id: Provider; name: string; link: string }[] = [
+  { id: 'openrouter', name: 'OpenRouter', link: 'https://openrouter.ai/keys' },
+  { id: 'openai', name: 'OpenAI (GPT)', link: 'https://platform.openai.com/api-keys' },
+  { id: 'anthropic', name: 'Anthropic (Claude)', link: 'https://console.anthropic.com/settings/keys' },
+  { id: 'deepseek', name: 'DeepSeek', link: 'https://platform.deepseek.com/api_keys' },
+];
+
+export function AiSettings() {
+  const { success, error } = useToast();
+  const [rows, setRows] = useState<Row[]>([]);
+  const [provider, setProvider] = useState<Provider>('openrouter');
+  const [model, setModel] = useState('');
+  const [apiKey, setApiKey] = useState('');
+  const [active, setActive] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  async function load() {
+    const response = await apiFetch<{ data: Row[] }>('/ai/providers');
+    setRows(response.data);
+  }
+  useEffect(() => { load().catch(() => error('Gagal memuat koneksi AI')); }, []);
+  useEffect(() => {
+    const current = rows.find((row) => row.provider === provider);
+    setModel(current?.model ?? '');
+    setApiKey('');
+    setActive(current?.isActive ?? false);
+  }, [provider, rows]);
+
+  async function save() {
+    setBusy(true);
+    try {
+      await apiFetch(`/ai/providers/${provider}`, { method: 'PUT', body: JSON.stringify({ model: model.trim(), apiKey: apiKey.trim() || undefined, isActive: active }) });
+      setApiKey('');
+      await load();
+      success('Koneksi AI tersimpan. API key tidak ditampilkan kembali.');
+    } catch (err: any) { error(err.message || 'Gagal menyimpan koneksi AI'); }
+    finally { setBusy(false); }
+  }
+
+  async function test() {
+    setBusy(true);
+    try {
+      await apiFetch(`/ai/providers/${provider}/test`, { method: 'POST' });
+      success('Provider menjawab permintaan uji.');
+    } catch (err: any) { error(err.message || 'Koneksi gagal'); }
+    finally { setBusy(false); }
+  }
+
+  async function remove() {
+    if (!window.confirm('Hapus koneksi dan API key provider ini?')) return;
+    setBusy(true);
+    try { await apiFetch(`/ai/providers/${provider}`, { method: 'DELETE' }); await load(); success('Koneksi dihapus'); }
+    catch (err: any) { error(err.message || 'Gagal menghapus koneksi'); }
+    finally { setBusy(false); }
+  }
+
+  const selected = providers.find((item) => item.id === provider)!;
+  const existing = rows.find((row) => row.provider === provider);
+  return <section className="rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-4 text-sm">
+    <div><h2 className="font-semibold text-slate-100">Koneksi AI</h2><p className="text-xs text-slate-400 mt-1">Satu provider aktif untuk asisten dan analisis laporan. API key disimpan terenkripsi di server per organisasi.</p></div>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="space-y-1 text-slate-300">Provider<select value={provider} onChange={(event) => setProvider(event.target.value as Provider)} className="w-full rounded-md border border-slate-700 bg-slate-800 p-2 text-slate-100">{providers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      <label className="space-y-1 text-slate-300">Model<input value={model} onChange={(event) => setModel(event.target.value)} placeholder="ID model dari provider" className="w-full rounded-md border border-slate-700 bg-slate-800 p-2 text-slate-100" /></label>
+    </div>
+    <label className="block space-y-1 text-slate-300">API key {existing && <span className="text-slate-400">(sudah tersimpan; kosongkan jika tidak diganti)</span>}<input type="password" autoComplete="new-password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder="Masukkan API key" className="w-full rounded-md border border-slate-700 bg-slate-800 p-2 text-slate-100" /></label>
+    <div className="flex flex-wrap items-center gap-3"><label className="flex items-center gap-2 text-slate-300"><input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} /> Jadikan provider aktif</label><a className="text-amber-400 underline" href={selected.link} target="_blank" rel="noreferrer">Buka halaman API key {selected.name}</a></div>
+    <div className="flex flex-wrap gap-2"><button disabled={busy || !model.trim() || (!existing && !apiKey.trim())} onClick={save} className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-slate-950 disabled:opacity-50">Simpan</button><button disabled={busy || !existing} onClick={test} className="rounded-md border border-slate-600 px-4 py-2 text-slate-100 disabled:opacity-50">Uji koneksi</button><button disabled={busy || !existing} onClick={remove} className="rounded-md border border-red-800 px-4 py-2 text-red-300 disabled:opacity-50">Hapus</button></div>
+    <p className="text-xs text-slate-400">Uji koneksi mengirim permintaan kecil ke provider dan dapat memakai kuota akun Anda. Asisten hanya mengirim ringkasan metrik; data pribadi, koordinat, dan PDF tidak dikirim.</p>
+  </section>;
+}

@@ -72,3 +72,9 @@ Koordinasi tugas kendaraan biasanya tersebar di spreadsheet dan chat. Operator s
 ## 8. Di luar ruang lingkup MVP
 
 Pelacakan saat aplikasi ditutup, route optimization, integrasi perangkat GPS/OBD, penentuan lokasi anti-spoof, tarif/billing, ETA trafik, chat driver, pembayaran dan pelacakan pelanggan publik. P2 dapat dikerjakan setelah P0/P1 stabil. Setiap tambahan harus punya FR, tabel/API/izin/tes baru.
+
+## Ekstensi demo: WhatsApp nyata dan asisten AI
+
+Admin dapat memasangkan sesi WAHA Core/GOWS melalui QR untuk uji pengiriman PDF laporan ke penerima yang sudah menyetujui. Status `submitted` berasal dari respons API, sedangkan `sent/delivered/read` hanya dari acknowledgement yang terverifikasi. Jadwal dengan nomor demo fiktif dinonaktifkan sebelum provider nyata dipakai.
+
+Admin dapat menyimpan API key OpenRouter, OpenAI, Anthropic, atau DeepSeek per organisasi dan memilih satu provider aktif. Admin/Operator dapat meminta asisten menjelaskan KPI agregat terkini serta menganalisis metrik snapshot laporan. Jawaban AI adalah saran yang perlu diverifikasi manusia; layanan tidak menerima PDF, nama, nomor, atau koordinat dari FleetOps. Key dan rincian biaya provider dikelola pemilik organisasi.

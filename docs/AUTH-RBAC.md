@@ -23,6 +23,10 @@ Saat login tanpa organisasi aktif, server memilih membership aktif menurut prior
 | Triage insiden dan perawatan | Ya | Ya | Laporkan masalah sendiri | Lihat |
 | Atur laporan/penerima/test/retry | Ya | Ya | Tidak | Tidak |
 | Lihat laporan PDF organisasi | Ya | Ya | Tidak | Ya |
+| Kelola API key/provider AI | Ya | Tidak | Tidak | Tidak |
+| Tanya asisten/analisis laporan AI organisasi | Ya | Ya | Tidak | Tidak |
+
+Key AI hanya didekripsi di API server dengan `AI_ENCRYPTION_KEY` dari secret manager, dibatasi organisasi sesi, tidak dikembalikan ke browser atau log. Asisten menerima KPI agregat; analisis laporan menerima metrik dan kualitas data snapshot saja. Permintaan AI dibatasi melalui Redis per membership.
 
 Pendaftaran armada beserta titik pool, unggah/hapus/ganti foto utama memerlukan Admin atau Operator dalam organisasi sesi. Viewer boleh membaca profil, titik pool, dan foto armada dalam organisasinya, tetapi nomor rangka dan mesin tidak dikirim kepadanya. Driver tidak mendapat endpoint armada organisasi; titik pool hanya muncul dalam respons job yang memiliki assignment milik membership Driver tersebut. Semua `vehicleId`/`photoId` divalidasi terhadap `organization_id` sesi; ID tenant lain menghasilkan 404.
 

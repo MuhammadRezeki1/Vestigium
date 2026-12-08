@@ -28,6 +28,9 @@ import { ReportsService } from './modules/reports/reports.service.js';
 import { DashboardController } from './modules/dashboard/dashboard.controller.js';
 import { DashboardService } from './modules/dashboard/dashboard.service.js';
 import { WhatsAppWebhookController } from './modules/whatsapp-webhook/whatsapp-webhook.controller.js';
+import { AiController } from './modules/ai/ai.controller.js';
+import { AiService } from './modules/ai/ai.service.js';
+import { WahaWebhookController } from './modules/whatsapp-webhook/waha-webhook.controller.js';
 import { FleetGateway } from './modules/ws/fleet.gateway.js';
 import { AppController } from './app.controller.js';
 
@@ -57,6 +60,8 @@ class CommonModule {}
     ReportsController,
     DashboardController,
     WhatsAppWebhookController,
+    AiController,
+    WahaWebhookController,
   ],
   providers: [
     VehiclesService,
@@ -69,6 +74,7 @@ class CommonModule {}
     IncidentsService,
     ReportsService,
     DashboardService,
+    AiService,
   ],
 })
 export class AppModule {}

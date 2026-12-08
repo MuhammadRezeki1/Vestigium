@@ -11,6 +11,7 @@ import {
   AlertOctagon,
   FileText,
   Settings,
+  Sparkles,
   ChevronLeft,
   ChevronRight,
   Menu,
@@ -41,12 +42,15 @@ const operatorNavItems: NavItem[] = [
   { label: 'Kendaraan', href: '/vehicles', icon: Truck },
   { label: 'Insiden', href: '/incidents', icon: AlertOctagon },
   { label: 'Laporan', href: '/reports', icon: FileText },
+  { label: 'Asisten AI', href: '/ai', icon: Sparkles },
 ];
 
 const adminNavItems: NavItem[] = [
   ...operatorNavItems,
   { label: 'Pengaturan', href: '/settings', icon: Settings },
 ];
+
+const viewerNavItems: NavItem[] = operatorNavItems.filter((item) => item.href !== '/ai');
 
 const driverNavItems: NavItem[] = [
   { label: 'Tugas Saya', href: '/my-jobs', icon: ClipboardList },
@@ -74,6 +78,8 @@ export function AppSidebar({
         return adminNavItems;
       case 'driver':
         return driverNavItems;
+      case 'viewer':
+        return viewerNavItems;
       default:
         return operatorNavItems;
     }

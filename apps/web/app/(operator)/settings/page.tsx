@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@/components/ui/table';
 import { Pagination, usePagination } from '@/components/ui/pagination';
 import { apiFetch } from '@/lib/api-client';
+import { AiSettings } from '@/components/dashboard/ai-settings';
 import { useToast } from '@/components/ui/notification';
 import { Users, Phone, ShieldCheck, Plus, Check, Settings, X, UserPlus, Truck, Shield, Eye, Lock, Mail, User } from 'lucide-react';
 
@@ -18,6 +19,7 @@ export default function OperatorSettingsPage() {
   const [phoneE164, setPhoneE164] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   // Create User Modal State
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
@@ -83,6 +85,7 @@ export default function OperatorSettingsPage() {
 
   useEffect(() => {
     loadMembers();
+    apiFetch<any>('/me').then((profile) => setIsAdmin(profile.activeMembership?.roleCode === 'admin')).catch(() => {});
   }, []);
 
   const handleConsentSubmit = async (e: React.FormEvent) => {
@@ -211,6 +214,8 @@ export default function OperatorSettingsPage() {
           />
         </CardContent>
       </Card>
+
+      {isAdmin && <AiSettings />}
 
       {/* Create User Modal */}
       {showCreateUserModal && (

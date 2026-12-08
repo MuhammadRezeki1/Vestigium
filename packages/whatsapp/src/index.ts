@@ -1,4 +1,4 @@
-export type WhatsAppProvider = 'mock' | 'meta';
+export type WhatsAppProvider = 'mock' | 'meta' | 'waha';
 
 export interface WhatsAppConfig {
   provider: WhatsAppProvider;
@@ -7,6 +7,9 @@ export interface WhatsAppConfig {
   templateName: string;
   templateLanguage?: string;
   graphApiVersion?: string;
+  wahaBaseUrl?: string;
+  wahaApiKey?: string;
+  wahaSession?: string;
 }
 
 export interface SendReportDocumentInput {
@@ -38,11 +41,9 @@ export async function sendReportDocument(
   if (config.provider === 'mock') {
     const waMessageId = `mock_wamid_${Date.now()}_${Math.random().toString(36).slice(2)}`;
     console.info('[WhatsApp MOCK] Simulasi pengiriman laporan (TIDAK dikirim ke nomor nyata)', {
-      to: input.to,
       filename: input.filename,
       waMessageId,
       template: config.templateName,
-      bodyParameters: input.bodyParameters,
     });
     return {
       status: 'submitted',
@@ -50,6 +51,49 @@ export async function sendReportDocument(
       simulated: true,
       providerStatus: 200,
     };
+  }
+
+  if (config.provider === 'waha') {
+    if (!config.wahaBaseUrl || !config.wahaApiKey) {
+      return { status: 'failed', errorCode: 'WA_NOT_CONFIGURED', errorMessage: 'WAHA is not configured' };
+    }
+    if (!/^\+[1-9]\d{7,14}$/.test(input.to)) {
+      return { status: 'failed', errorCode: 'WA_INVALID_RECIPIENT', errorMessage: 'Recipient must be E.164' };
+    }
+    try {
+      const sessionResponse = await fetch(`${config.wahaBaseUrl.replace(/\/$/, '')}/api/sessions/${encodeURIComponent(config.wahaSession || 'default')}`, {
+        headers: { 'X-Api-Key': config.wahaApiKey }, signal: AbortSignal.timeout(8000),
+      });
+      if (!sessionResponse.ok) return { status: 'failed', errorCode: 'WAHA_SESSION_UNAVAILABLE', providerStatus: sessionResponse.status };
+      const session = await sessionResponse.json() as { status?: string };
+      if (session.status !== 'WORKING') return { status: 'failed', errorCode: 'WAHA_SESSION_NOT_READY', errorMessage: 'Scan the WhatsApp QR code first' };
+      const response = await fetch(`${config.wahaBaseUrl.replace(/\/$/, '')}/api/sendFile`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Api-Key': config.wahaApiKey },
+        body: JSON.stringify({
+          session: config.wahaSession || 'default',
+          chatId: `${input.to.slice(1)}@c.us`,
+          caption: input.bodyParameters.join(' — ').slice(0, 1024),
+          file: { mimetype: 'application/pdf', filename: input.filename, data: input.pdf.toString('base64') },
+        }),
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!response.ok) {
+        return {
+          status: response.status >= 500 ? 'uncertain' : 'failed',
+          providerStatus: response.status,
+          errorCode: 'WAHA_SEND_FAILED',
+          errorMessage: `WAHA returned HTTP ${response.status}`,
+        };
+      }
+      const message = await response.json() as { id?: string | { _serialized?: string } };
+      const waMessageId = typeof message.id === 'string' ? message.id : message.id?._serialized;
+      return waMessageId
+        ? { status: 'submitted', waMessageId, providerStatus: response.status }
+        : { status: 'uncertain', providerStatus: response.status, errorCode: 'WAHA_MESSAGE_ID_MISSING' };
+    } catch {
+      return { status: 'uncertain', errorCode: 'WAHA_NETWORK_UNCERTAIN', errorMessage: 'WAHA request outcome is unknown' };
+    }
   }
 
   if (!config.phoneNumberId || !config.accessToken) {

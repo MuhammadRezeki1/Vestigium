@@ -76,6 +76,8 @@ Contoh ringkasan formal WhatsApp untuk **template yang masih perlu disetujui**:
 
 Header dokumen menggunakan PDF yang diunggah sesuai mekanisme media template Meta, bukan tautan bucket publik. Jika template belum disetujui, `WA_PROVIDER=mock` mencatat payload dan tidak mengirim ke nomor nyata. Kategori/template final, batas variabel, persetujuan, serta media harus diverifikasi pada akun Meta yang dipakai saat implementasi. Status webhook `sent/delivered/read` bukan sinonim respons submit API.
 
+Alternatif demo nyata `WA_PROVIDER=waha` memakai WAHA Core/GOWS open source. API/worker memeriksa sesi `WORKING`, mengirim PDF privat sebagai base64 ke `/api/sendFile` melalui jaringan privat Railway, lalu menyimpan ID respons sebagai `submitted`. Sesi WhatsApp dipasangkan dengan QR oleh pemilik akun; data sesi persisten di volume privat. Webhook `message.ack` ber-HMAC SHA-512 memetakan `SERVER → sent`, `DEVICE → delivered`, `READ/PLAYED → read`, `ERROR → failed`. Respons submit tidak dianggap terkirim. Nomor penerima memerlukan persetujuan dan jadwal demo dengan nomor fiktif harus dinonaktifkan sebelum provider nyata diaktifkan. Karena WAHA memakai protokol WhatsApp Web, gunakan hanya untuk pengujian terkendali dan tinjau kebijakan akun sebelum operasional rutin.
+
 ## Penanganan kegagalan yang eksplisit
 
 | Tahap | Kegagalan | Tindakan |

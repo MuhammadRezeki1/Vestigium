@@ -57,15 +57,20 @@ erDiagram
 
 ## Laporan
 
+Ekstensi: `organizations (1) -> (0..4) ai_provider_credentials`; PK `(organization_id,provider)` dan partial unique `is_active` membatasi satu provider aktif. `organizations (1) -> (0..n) ai_provider_events` menyimpan audit tanpa key. `report_deliveries (1) -> (0..n) report_delivery_events` dengan FK gabungan `(organization_id,delivery_id)`; event acknowledgement append-only ditulis pada transaksi yang sama dengan current status delivery.
+
 ```mermaid
 erDiagram
     ORGANIZATIONS ||--o{ REPORT_SCHEDULES : memiliki
+    ORGANIZATIONS ||--o{ AI_PROVIDER_CREDENTIALS : mengonfigurasi
+    ORGANIZATIONS ||--o{ AI_PROVIDER_EVENTS : audit_konfigurasi
     REPORT_SCHEDULES ||--o{ REPORT_SCHEDULE_DAYS : memilih_hari
     REPORT_SCHEDULES ||--o{ REPORT_RECIPIENTS : memilih_penerima
     MEMBERSHIPS ||--o{ REPORT_RECIPIENTS : menerima
     REPORT_SCHEDULES ||--o{ REPORT_RUNS : mengeksekusi
     REPORT_RUNS ||--o{ REPORT_DELIVERIES : mengirim
     REPORT_DELIVERIES ||--o{ REPORT_DELIVERY_ATTEMPTS : percobaan
+    REPORT_DELIVERIES ||--o{ REPORT_DELIVERY_EVENTS : acknowledgement
 ```
 
 Kunci unik `report_runs(schedule_id,scheduled_for)` menjadikan satu eksekusi logis; `report_deliveries(run_id,recipient_membership_id)` mencegah duplikasi catatan penerima. Integrasi WA eksternal tetap memerlukan rekonsiliasi saat respons API tidak pasti.

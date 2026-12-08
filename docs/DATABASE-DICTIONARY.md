@@ -49,14 +49,19 @@ Validasi pendaftaran kendaraan: `code` 1–50 karakter `[A-Z0-9-]` setelah upper
 
 ## Laporan
 
+`ai_provider_credentials` menyimpan koneksi AI per organisasi: `organization_id UUID` FK organisasi, `provider text` (`openrouter/openai/anthropic/deepseek`), `encrypted_api_key text` (AES-256-GCM dengan AAD organisasi/provider), `model text`, `is_active bool`, `created_at`, `updated_at`. PK `(organization_id,provider)` dan partial unique index `is_active=true` memastikan satu provider aktif per organisasi. Key plaintext tidak pernah dikembalikan API.
+
+`ai_provider_events` adalah audit append-only perubahan koneksi: `id`, `organization_id`, `provider`, `actor_membership_id`, `action` (`saved/deleted`), `model?`, `created_at`. FK gabungan memastikan actor berasal dari organisasi yang sama; event tidak pernah menyimpan key.
+
 | Tabel | Kolom bisnis wajib/opsional | Relasi/unik |
 | --- | --- | --- |
 | `report_schedules` | `id`, `organization_id`, `name`, `local_time time`, `timezone text`, `period_policy text`, `is_active`, `created_by_membership_id` | MVP period_policy previous_calendar_day. |
 | `report_schedule_days` | `schedule_id`, `iso_weekday smallint` | PK(schedule_id,iso_weekday), 1–7. |
 | `report_recipients` | `organization_id`, `schedule_id`, `recipient_membership_id`, `opted_in_at timestamptz`, `opted_out_at?`, `phone_e164_consented`, `consent_source` | PK(schedule_id,recipient_membership_id); FK gabungan org ke schedule dan membership. |
 | `report_runs` | `id`, `organization_id`, `schedule_id`, `scheduled_for`, `period_start_at`, `period_end_at`, `status`, `pdf_storage_key?`, `summary_snapshot jsonb?`, `generated_at?`, `processing_token uuid?`, `processing_lease_until timestamptz?` | UQ(schedule_id,scheduled_for); status queued/generating/generated/completed/partial_failed/failed. Kedua kolom lease harus sama-sama NULL atau terisi. |
-| `report_deliveries` | `id`, `organization_id`, `run_id`, `recipient_membership_id`, `phone_e164_snapshot`, `status`, `attempt_count int`, `wa_message_id?`, `last_error?`, `sent_at?`, `delivered_at?` | UQ(run_id,recipient_membership_id); status pending/submitted/sent/delivered/read/failed/uncertain. Snapshot status kini; attempt detail di tabel berikut. |
+| `report_deliveries` | `id`, `organization_id`, `run_id`, `recipient_membership_id`, `phone_e164_snapshot`, `status`, `attempt_count int`, `wa_message_id?`, `last_error?`, `sent_at?`, `delivered_at?` | UQ(run_id,recipient_membership_id), UQ(wa_message_id) bila ada; status pending/submitted/sent/delivered/read/failed/uncertain. Snapshot status kini; attempt detail di tabel berikut. |
 | `report_delivery_attempts` | `id`, `organization_id`, `delivery_id`, `attempt_no int`, `started_at`, `finished_at?`, `status`, `wa_message_id?`, `error_code?` | UQ(delivery_id,attempt_no), wa_message_id unik bila ada; status started/submitted/failed/uncertain. Append-only attempt audit. |
+| `report_delivery_events` | `id`, `organization_id`, `delivery_id`, `provider`, `wa_message_id`, `from_status`, `to_status`, `created_at` | Audit append-only ack provider; FK gabungan tenant ke delivery. Ditulis satu transaksi dengan perubahan status current. |
 
 ## Definisi metrik laporan
 
