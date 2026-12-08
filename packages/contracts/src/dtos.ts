@@ -33,6 +33,15 @@ export const SwitchOrganizationSchema = z.object({
 export type SwitchOrganizationDto = z.infer<typeof SwitchOrganizationSchema>;
 
 // Membership DTOs
+export const RegisterMemberSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  email: z.string().trim().toLowerCase().email().max(254),
+  password: z.string().min(8).max(128),
+  phone: z.union([z.literal(''), z.string().regex(/^\+[1-9]\d{7,14}$/, 'Nomor harus format E.164')]).optional(),
+  roleCode: z.enum(['admin', 'operator', 'driver', 'viewer']),
+}).strict();
+export type RegisterMemberDto = z.infer<typeof RegisterMemberSchema>;
+
 export const CreateMembershipSchema = z.object({
   userId: z.string().uuid(),
   roleId: z.string().uuid(),

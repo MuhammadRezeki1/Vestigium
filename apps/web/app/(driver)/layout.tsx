@@ -158,7 +158,7 @@ export default function DriverLayout({ children }: { children: React.ReactNode }
 
       <div
         className={`min-w-0 transition-[padding] duration-200 ease-out ${
-          isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'
+          isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-80'
         }`}
       >
         <DriverTopbar

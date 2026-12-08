@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { CreateVehicleSchema } from '@fleetops/contracts';
 import { apiFetch, ApiError } from '@/lib/api-client';
 import { useToast } from '@/components/ui/notification';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ArrowLeft, Camera, MapPin, Search, Star, Trash2, Truck } from 'lucide-react';
@@ -21,6 +22,7 @@ const labelClass = 'mb-1 block text-sm font-medium text-slate-300';
 const sectionClass = 'rounded-xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6';
 
 export default function NewVehiclePage() {
+  const confirm = useConfirm();
   const router = useRouter();
   const { success: toastSuccess, error: toastError } = useToast();
   const [fields, setFields] = useState<Record<string, string>>({ code: '', plateNumber: '', vehicleType: '', brand: '', model: '', productionYear: '', chassisNumber: '', engineNumber: '', capacityValue: '', capacityUnit: '', poolLocation: '', initialOdometer: '', operationalNotes: '', registrationExpiresOn: '', inspectionExpiresOn: '', insuranceExpiresOn: '' });
@@ -50,24 +52,30 @@ export default function NewVehiclePage() {
     const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
     const onClick = (event: MouseEvent) => {
       const anchor = (event.target as HTMLElement).closest('a[href]') as HTMLAnchorElement | null;
-      if (anchor && anchor.origin === window.location.origin && anchor.pathname !== window.location.pathname && !window.confirm('Perubahan armada belum disimpan. Tinggalkan halaman?')) event.preventDefault();
+      if (anchor && anchor.origin === window.location.origin && anchor.pathname !== window.location.pathname && !anchor.hasAttribute('download') && !event.ctrlKey && !event.metaKey) {
+        event.preventDefault();
+        event.stopPropagation();
+        void confirm({ message: 'Perubahan armada belum disimpan. Tinggalkan halaman?', confirmLabel: 'Tinggalkan halaman' }).then((approved) => { if (approved) { setDirty(false); router.push(anchor.pathname + anchor.search + anchor.hash); } });
+      }
     };
     // Browser Back uses history navigation and does not trigger beforeunload in Next.js.
     window.history.pushState({ vehicleFormGuard: true }, '', window.location.href);
     const onPopState = () => {
-      if (window.confirm('Perubahan armada belum disimpan. Tinggalkan halaman?')) {
+      void confirm({ message: 'Perubahan armada belum disimpan. Tinggalkan halaman?', confirmLabel: 'Tinggalkan halaman' }).then((approved) => {
+      if (approved) {
         window.removeEventListener('popstate', onPopState);
         setDirty(false);
         window.history.back();
       } else {
         window.history.pushState({ vehicleFormGuard: true }, '', window.location.href);
       }
+      });
     };
     window.addEventListener('beforeunload', beforeUnload);
     window.addEventListener('popstate', onPopState);
     document.addEventListener('click', onClick, true);
     return () => { window.removeEventListener('beforeunload', beforeUnload); window.removeEventListener('popstate', onPopState); document.removeEventListener('click', onClick, true); };
-  }, [dirty]);
+  }, [dirty, confirm, router]);
 
   const update = (key: string, value: string) => { setFields((previous) => ({ ...previous, [key]: value })); if (key === 'poolLocation') { poolSearchRef.current++; setSearchingPool(false); setPoolPoint(null); } setDirty(true); };
   const findPool = async () => {
@@ -142,7 +150,7 @@ export default function NewVehiclePage() {
       <div><nav className="mb-2 text-sm text-slate-400"><Link href="/vehicles" className="hover:text-amber-400">Armada</Link> / <span className="text-slate-200">Tambah Armada</span></nav>
         <h1 className="flex items-center gap-2 text-2xl font-bold"><Truck className="h-6 w-6 text-amber-400" />Tambah Armada</h1>
         <p className="mt-1 text-sm text-slate-400">Armada langsung tersedia setelah server menyimpan data.</p></div>
-      <Button type="button" variant="outline" onClick={() => { if (!dirty || window.confirm('Perubahan armada belum disimpan. Tinggalkan halaman?')) router.push('/vehicles'); }}><ArrowLeft className="mr-2 h-4 w-4" />Kembali</Button>
+      <Button type="button" variant="outline" onClick={async () => { if (!dirty || await confirm({ message: 'Perubahan armada belum disimpan. Tinggalkan halaman?', confirmLabel: 'Tinggalkan halaman' })) { setDirty(false); router.push('/vehicles'); } }}><ArrowLeft className="mr-2 h-4 w-4" />Kembali</Button>
     </div>
 
     <section className={sectionClass}><h2 className="mb-4 text-lg font-semibold">Identitas kendaraan</h2><div className="grid gap-4 sm:grid-cols-2">

@@ -11,6 +11,7 @@ import {
   AlertOctagon,
   FileText,
   Settings,
+  PlugZap,
   Sparkles,
   ChevronLeft,
   ChevronRight,
@@ -47,7 +48,8 @@ const operatorNavItems: NavItem[] = [
 
 const adminNavItems: NavItem[] = [
   ...operatorNavItems,
-  { label: 'Pengaturan', href: '/settings', icon: Settings },
+  { label: 'Pengguna & Akses', href: '/settings', icon: Settings },
+  { label: 'Koneksi AI & WhatsApp', href: '/integrations', icon: PlugZap },
 ];
 
 const viewerNavItems: NavItem[] = operatorNavItems.filter((item) => item.href !== '/ai');
@@ -86,6 +88,13 @@ export function AppSidebar({
   };
 
   const navItems = getNavItems();
+  const navGroups = [
+    { label: 'Pemantauan', hrefs: ['/dashboard', '/map'] },
+    { label: 'Operasional', hrefs: ['/jobs', '/vehicles', '/incidents'] },
+    { label: 'Analisis & Laporan', hrefs: ['/reports', '/ai'] },
+    { label: 'Administrasi', hrefs: ['/settings', '/integrations'] },
+    { label: 'Pengemudi', hrefs: ['/my-jobs', '/trip'] },
+  ].map((group) => ({ ...group, items: navItems.filter((item) => group.hrefs.includes(item.href)) })).filter((group) => group.items.length);
 
   if (isHidden) {
     return null;
@@ -94,7 +103,7 @@ export function AppSidebar({
   return (
     <aside
       className={`hidden md:flex flex-col h-screen sticky top-0 bg-slate-900 border-r border-slate-800 transition-all duration-300 z-30 select-none ${
-        isCollapsed ? 'w-16' : 'w-64'
+        isCollapsed ? 'w-16' : 'w-80 shrink-0'
       }`}
     >
       {/* Brand Header */}
@@ -132,7 +141,9 @@ export function AppSidebar({
 
       {/* Navigation Links */}
       <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto">
-        {navItems.map((item) => {
+        {navGroups.map((group) => <div key={group.label} className="pb-3">
+          {!isCollapsed && <p className="px-3 pb-2 pt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">{group.label}</p>}
+          {group.items.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(`${item.href}/`));
 
@@ -140,7 +151,7 @@ export function AppSidebar({
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center px-3 py-2.5 text-xs font-medium rounded-lg transition-all ${
+              className={`flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all ${
                 isActive
                   ? 'bg-amber-500/15 text-amber-300 font-semibold border-l-2 border-amber-400 shadow-sm'
                   : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
@@ -155,7 +166,8 @@ export function AppSidebar({
               {!isCollapsed && <span className="ml-3 truncate">{item.label}</span>}
             </Link>
           );
-        })}
+          })}
+        </div>)}
       </nav>
 
       {/* Footer Info & Full Hide Button */}

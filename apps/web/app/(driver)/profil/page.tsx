@@ -1,5 +1,7 @@
 'use client';
 
+import { organizationLabel } from '@/lib/organization-label';
+
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -202,7 +204,7 @@ export default function DriverProfilePage() {
                 <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Organisasi</p>
-                  <p className="text-slate-200">{me.activeMembership.organizationName}</p>
+                  <p className="text-slate-200">{organizationLabel(me.activeMembership.organizationName)}</p>
                 </div>
               </div>
               <div className="flex items-start gap-2">

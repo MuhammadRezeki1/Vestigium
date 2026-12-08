@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { useParams } from 'next/navigation';
 import { apiFetch } from '@/lib/api-client';
 import { useToast } from '@/components/ui/notification';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Camera, Star, Trash2, Truck } from 'lucide-react';
@@ -24,6 +25,7 @@ interface VehicleDetail {
 const formatValue = (value: unknown) => value === null || value === undefined || value === '' ? '—' : String(value);
 
 export default function VehicleDetailPage() {
+  const confirm = useConfirm();
   const { id } = useParams<{ id: string }>();
   const { success: toastSuccess, error: toastError } = useToast();
   const [vehicle, setVehicle] = useState<VehicleDetail | null>(null);
@@ -59,7 +61,7 @@ export default function VehicleDetailPage() {
     finally { setBusy(false); }
   };
   const remove = async (photoId: string) => {
-    if (busy || !window.confirm('Hapus foto armada ini?')) return; setBusy(true);
+    if (busy || !await confirm({ message: 'Hapus foto armada ini?', confirmLabel: 'Hapus foto', danger: true })) return; setBusy(true);
     try { await apiFetch(`/vehicles/${id}/photos/${photoId}`, { method: 'DELETE' }); await load(); toastSuccess('Foto dihapus'); }
     catch (error: any) { toastError(error.message || 'Gagal menghapus foto'); }
     finally { setBusy(false); }

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { AppSidebar } from '@/components/dashboard/app-sidebar';
 import { SiteHeader } from '@/components/dashboard/site-header';
 import { apiFetch } from '@/lib/api-client';
+import { organizationLabel } from '@/lib/organization-label';
 
 interface MeResponse {
   user: { id: string; name: string; email: string; phoneE164?: string | null };
@@ -70,7 +71,7 @@ export default function OperatorLayout({
   return (
     <div className="flex min-h-screen bg-[#0b1120] text-slate-100">
       <AppSidebar
-        organizationName={me.activeMembership.organizationName}
+        organizationName={organizationLabel(me.activeMembership.organizationName)}
         roleCode={me.activeMembership.roleCode}
         isCollapsed={isSidebarCollapsed}
         isHidden={isSidebarHidden}
@@ -81,7 +82,7 @@ export default function OperatorLayout({
         <SiteHeader
           user={{ name: me.user.name, email: me.user.email }}
           organization={{
-            name: me.activeMembership.organizationName,
+            name: organizationLabel(me.activeMembership.organizationName),
             timezone: me.activeMembership.timezone,
           }}
           role={me.activeMembership.roleCode}

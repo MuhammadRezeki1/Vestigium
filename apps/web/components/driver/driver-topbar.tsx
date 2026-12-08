@@ -1,5 +1,7 @@
 'use client';
 
+import { organizationLabel } from '@/lib/organization-label';
+
 import React from 'react';
 import Link from 'next/link';
 import { Menu, RefreshCw, UserRound, Wifi, WifiOff } from 'lucide-react';
@@ -53,7 +55,7 @@ export function DriverTopbar({
             <h1 className="truncate text-sm font-bold text-slate-100 sm:text-base">{sectionTitle}</h1>
             <span className="hidden h-1 w-1 rounded-full bg-slate-600 sm:inline-block" aria-hidden />
             <span className="hidden truncate text-[11px] text-slate-500 sm:inline">
-              {me?.activeMembership.organizationName || 'FleetOps'}
+              {organizationLabel(me?.activeMembership.organizationName)}
               {me?.activeMembership.timezone ? ` · ${me.activeMembership.timezone}` : ''}
             </span>
           </div>

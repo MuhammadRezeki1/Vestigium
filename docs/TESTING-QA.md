@@ -4,9 +4,13 @@
 
 | ID | Skenario | Hasil wajib |
 | --- | --- | --- |
+| UI-01 | Admin membuka menu Koneksi AI & WhatsApp, Operator/Viewer/Driver membuka menu masing-masing | Hanya Admin melihat tautan integrasi dan halaman pengguna; role lain tidak dapat menjalankan API Admin. QR muncul di FleetOps, bukan memerlukan dashboard WAHA. |
+| UI-02 | Konfirmasi hapus stop/pelanggan/foto/key, serta keluar dari form armada yang belum disimpan | Dialog bersama tampil di tengah, Batal/Escape tidak menjalankan mutasi; konfirmasi menjalankan aksi satu kali. |
+| USER-01 | Admin mengisi `/users/new` dengan email/nomor/role/sandi tidak valid | FE dan API menolak; tidak ada user atau membership setengah dibuat. |
+| USER-02 | Admin mendaftarkan email yang sudah ada dalam organisasi sama atau organisasi lain | API 409; sandi, nama, nomor, role, dan membership lama tidak berubah. |
 | WAHA-01 | Sesi belum `WORKING`, nomor fiktif, request provider timeout | Tidak mengklaim delivered; jadwal fiktif tidak aktif; timeout setelah request menjadi `uncertain`. |
 | WAHA-02 | Webhook tanpa/salah HMAC, ack berulang atau urutan terbalik | Ditolak 401 atau idempoten; status tidak mundur; hanya ID delivery yang cocok berubah. |
-| WAHA-03 | Admin organisasi pemilik membuka Pengaturan, sesi belum ada/FAILED, lalu memindai QR | Sesi dibuat/restart, QR tampil tanpa key di respons, status berubah menjadi `WORKING`; QR disembunyikan. |
+| WAHA-03 | Admin organisasi pemilik membuka Koneksi AI & WhatsApp, sesi belum ada/FAILED, lalu memindai QR | Sesi dibuat/restart, QR tampil tanpa key di respons, status berubah menjadi `WORKING`; QR disembunyikan. |
 | WAHA-04 | Tanpa sesi, role non-Admin, atau Admin organisasi lain meminta status/QR/restart | Ditolak 401/403 sebelum WAHA dipanggil; tidak ada QR/nomor/key pada respons atau cache. |
 | AI-01 | Admin A simpan key, Viewer/Operator/tenant B meminta daftar atau mengubah key | Hanya Admin A; respons tidak memuat plaintext; tenant B terisolasi. |
 | AI-02 | Analisis `runId` tenant B, prompt memuat instruksi meminta rahasia | 404 untuk tenant B; prompt hanya diberi metrik agregat dan tidak ada key/PDF/nomor/koordinat. |

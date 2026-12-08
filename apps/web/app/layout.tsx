@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './globals.css';
 import { NotificationProvider } from '@/components/ui/notification';
+import { ConfirmDialogProvider } from '@/components/ui/confirm-dialog';
 import { PwaRegister } from '@/components/pwa-register';
 
 export const metadata: Metadata = {
@@ -36,8 +37,10 @@ export default async function RootLayout({
       </head>
       <body className="min-h-screen bg-[#0b1120] text-slate-100 antialiased selection:bg-amber-500 selection:text-slate-900">
         <NotificationProvider>
+          <ConfirmDialogProvider>
           <PwaRegister />
           {children}
+          </ConfirmDialogProvider>
         </NotificationProvider>
       </body>
     </html>

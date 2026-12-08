@@ -31,7 +31,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
         const anyRes = res as any;
         message = anyRes.message || anyRes.error || exception.message;
         code = anyRes.code || this.mapStatusToCode(status);
-        details = anyRes.details || (Array.isArray(anyRes.message) ? { validationErrors: anyRes.message } : {});
+        details = anyRes.details || (Array.isArray(anyRes.issues) ? { issues: anyRes.issues } : Array.isArray(anyRes.message) ? { validationErrors: anyRes.message } : {});
       }
     } else if (exception?.code === '23505') {
       // PostgreSQL unique_violation

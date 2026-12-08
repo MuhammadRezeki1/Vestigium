@@ -16,8 +16,8 @@ export default function AiPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    apiFetch<{ data: Run[] }>('/report-runs').then((response) => {
-      const available = response.data.filter((run) => run.summary_snapshot);
+    apiFetch<Run[]>('/report-runs').then((response) => {
+      const available = response.filter((run) => run.summary_snapshot);
       setRuns(available);
       setRunId(available[0]?.id ?? '');
     }).catch(() => error('Gagal memuat daftar laporan'));
@@ -27,8 +27,8 @@ export default function AiPage() {
     setBusy(true);
     setReply(null);
     try {
-      const response = await apiFetch<{ data: Reply }>(endpoint, { method: 'POST', body: body ? JSON.stringify(body) : undefined });
-      setReply(response.data);
+      const response = await apiFetch<Reply>(endpoint, { method: 'POST', body: body ? JSON.stringify(body) : undefined });
+      setReply(response);
     } catch (err: any) { error(err.message || 'Asisten AI gagal menjawab'); }
     finally { setBusy(false); }
   }

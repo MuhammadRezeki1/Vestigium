@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '@/lib/api-client';
 import { useToast } from '@/components/ui/notification';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 type Provider = '9router' | 'openrouter' | 'openai' | 'anthropic' | 'deepseek';
 type Row = { provider: Provider; model: string; isActive: boolean; updatedAt: string };
@@ -15,6 +16,7 @@ const providers: { id: Provider; name: string; link: string }[] = [
 ];
 
 export function AiSettings() {
+  const confirm = useConfirm();
   const { success, error } = useToast();
   const [rows, setRows] = useState<Row[]>([]);
   const [provider, setProvider] = useState<Provider>('9router');
@@ -56,7 +58,7 @@ export function AiSettings() {
   }
 
   async function remove() {
-    if (!window.confirm('Hapus koneksi dan API key provider ini?')) return;
+    if (!await confirm({ message: 'Hapus koneksi dan API key provider ini?', confirmLabel: 'Hapus koneksi', danger: true })) return;
     setBusy(true);
     try { await apiFetch(`/ai/providers/${provider}`, { method: 'DELETE' }); await load(); success('Koneksi dihapus'); }
     catch (err: any) { error(err.message || 'Gagal menghapus koneksi'); }

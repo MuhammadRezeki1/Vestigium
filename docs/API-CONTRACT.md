@@ -15,7 +15,7 @@ Sukses: `{ "data": ..., "meta": ... }`. Paginated: `meta.nextCursor`, `meta.limi
 | `POST /auth/logout` | Login | revoke session. |
 | `GET /me` | Login | user, membership organisasi aktif, role. |
 | `POST /auth/switch-organization` | Login | `organizationId` milik user; server merotasi session ID (cookie baru) dan CSRF token lama tidak berlaku. |
-| `GET/POST /memberships` | Admin (POST) | daftar/undang dan role/status; mutasi anggota Admin saja. |
+| `GET/POST /memberships` | Admin (POST); GET Admin/Operator/Viewer | POST membuat akun dan membership dalam satu transaksi. Payload `{name,email,password,phone?,roleCode}`; nama 2-120 karakter, email valid dan unik global, password 8-128 karakter, nomor opsional E.164, role admin/operator/driver/viewer. Email terdaftar menghasilkan 409 tanpa mengubah akun lama; payload tidak valid 400. |
 | `GET /vehicles?search=` | Admin/Operator/Viewer | Pencarian kode/plat di server, hanya organisasi sesi. Daftar memuat profil, `poolLocation`, `poolLatitude`, `poolLongitude`, dan `primaryPhotoUrl`; tanpa nomor rangka/mesin. Titik pool statis bukan posisi GPS. |
 | `POST /vehicles` | Admin/Operator | JSON tanpa foto atau multipart (`photos` maksimal 6, `photoAngles` JSON array, `primaryPhotoIndex` opsional). Field: `code`, `plateNumber?`, `vehicleType?`, `brand?`, `model?`, `productionYear?`, `chassisNumber?`, `engineNumber?`, `capacityValue?` + `capacityUnit?`, `poolLocation?`, `poolLatitude?` + `poolLongitude?`, `initialOdometer?` + `odometerUnit?`, `operationalNotes?`, `registrationExpiresOn?`, `inspectionExpiresOn?`, `insuranceExpiresOn?`. Koordinat harus berpasangan, terbatas lintang -90..90/bujur -180..180 dan membutuhkan nama/alamat pool; 400 untuk pelanggaran. Field lain ditolak. Server normalisasi kode/plat, menetapkan `status=available`; konflik kode 409 `DUPLICATE_VEHICLE_CODE`. |
 | `GET /vehicles/:id` | Admin/Operator/Viewer | Detail, titik pool statis, dan foto privat milik organisasi sesi; nomor rangka/mesin hanya Admin/Operator. |
@@ -41,7 +41,7 @@ Semua endpoint di bawah memakai sesi organisasi aktif; klien tidak dapat mengiri
 
 `POST /whatsapp/waha/webhook` menerima hanya webhook WAHA dengan HMAC SHA-512 pada raw body; `message.ack` mengubah status delivery berdasarkan message ID dan tidak menurunkan status yang lebih final.
 
-Koneksi WAHA dikelola dari Pengaturan FleetOps oleh Admin pada organisasi yang ID-nya cocok dengan `WAHA_MANAGER_ORG_ID` server. API key WAHA tidak pernah dikirim ke browser. Semua respons status/QR memakai `Cache-Control: private, no-store` dan tidak memuat nomor akun.
+Koneksi WAHA dikelola dari menu Koneksi AI & WhatsApp (`/integrations`) oleh Admin pada organisasi yang ID-nya cocok dengan `WAHA_MANAGER_ORG_ID` server. API key WAHA tidak pernah dikirim ke browser. Semua respons status/QR memakai `Cache-Control: private, no-store` dan tidak memuat nomor akun.
 
 | Method/path | Izin | Kontrak |
 | --- | --- | --- |

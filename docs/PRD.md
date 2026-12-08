@@ -75,6 +75,6 @@ Pelacakan saat aplikasi ditutup, route optimization, integrasi perangkat GPS/OBD
 
 ## Ekstensi demo: WhatsApp nyata dan asisten AI
 
-Admin organisasi pemilik koneksi dapat memasangkan sesi WAHA Core/GOWS melalui QR langsung pada Pengaturan FleetOps untuk uji pengiriman PDF laporan ke penerima yang sudah menyetujui. Admin organisasi lain tidak dapat membaca QR atau mengubah sesi bersama. Status `submitted` berasal dari respons API, sedangkan `sent/delivered/read` hanya dari acknowledgement yang terverifikasi. Jadwal dengan nomor demo fiktif dinonaktifkan sebelum provider nyata dipakai.
+Admin organisasi pemilik koneksi dapat memasangkan sesi WAHA Core/GOWS melalui QR pada menu Koneksi AI & WhatsApp untuk uji pengiriman PDF laporan ke penerima yang sudah menyetujui. Admin organisasi lain tidak dapat membaca QR atau mengubah sesi bersama. Status `submitted` berasal dari respons API, sedangkan `sent/delivered/read` hanya dari acknowledgement yang terverifikasi. Jadwal dengan nomor demo fiktif dinonaktifkan sebelum provider nyata dipakai.
 
 Admin dapat menyimpan API key 9Router, OpenRouter, OpenAI, Anthropic, atau DeepSeek per organisasi dan memilih satu provider aktif. Admin/Operator dapat meminta asisten menjelaskan KPI agregat terkini serta menganalisis metrik snapshot laporan. Jawaban AI adalah saran yang perlu diverifikasi manusia; layanan tidak menerima PDF, nama, nomor, atau koordinat dari FleetOps. Key dan rincian biaya provider dikelola pemilik organisasi.

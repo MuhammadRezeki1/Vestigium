@@ -26,6 +26,7 @@ import {
   Package,
 } from 'lucide-react';
 import { useToast } from '@/components/ui/notification';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import { PRESET_HUBS, LocationPreset } from '@/components/fleet-map/stop-picker-map';
 
 const DEFAULT_CARGO_OPTIONS = [
@@ -55,6 +56,7 @@ const StopPickerMap = dynamic(
 );
 
 export default function JobDetailPage() {
+  const confirm = useConfirm();
   const params = useParams();
   const id = params?.id as string;
   const { success: toastSuccess, error: toastError } = useToast();
@@ -268,7 +270,7 @@ export default function JobDetailPage() {
   };
 
   const deleteStop = async (stop: any) => {
-    if (!window.confirm(`Hapus stop #${stop.sequenceNo} (${stop.address})?`)) return;
+    if (!await confirm({ message: `Hapus stop #${stop.sequenceNo} (${stop.address})?`, confirmLabel: 'Hapus stop', danger: true })) return;
     try {
       await apiFetch(`/jobs/${id}/stops/${stop.id}`, { method: 'DELETE' });
       toastSuccess('Titik dihapus dan urutan rute diperbarui.');

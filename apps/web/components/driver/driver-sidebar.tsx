@@ -13,6 +13,7 @@ import {
 import { cn } from '@/components/ui/button';
 import { DRIVER_NAV_ITEMS, isDriverNavActive } from './nav';
 import type { DriverMe, DriverNavCounts } from './types';
+import { organizationLabel } from '@/lib/organization-label';
 
 interface DriverSidebarProps {
   me: DriverMe | null;
@@ -108,7 +109,7 @@ export function DriverSidebar({
         className={cn(
           'fixed inset-y-0 left-0 z-50 flex w-72 max-w-[86vw] flex-col border-r border-slate-800 bg-slate-950/95 shadow-2xl shadow-black/40 backdrop-blur-xl transition-[transform,width] duration-200 ease-out',
           'lg:z-40 lg:max-w-none lg:translate-x-0',
-          collapsed ? 'lg:w-20' : 'lg:w-64',
+          collapsed ? 'lg:w-20' : 'lg:w-80',
           mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full lg:visible'
         )}
       >
@@ -158,16 +159,14 @@ export function DriverSidebar({
 
         {/* Navigation */}
         <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-4" aria-label="Menu utama pengemudi">
-          <p
-            className={cn(
-              'px-2 pb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-600',
-              collapsed && 'lg:hidden'
-            )}
-          >
-            Menu
-          </p>
-
-          {DRIVER_NAV_ITEMS.map((item) => {
+          {[
+            { label: 'Ringkasan', keys: ['home'] },
+            { label: 'Pekerjaan', keys: ['jobs', 'active-trip', 'history'] },
+            { label: 'Kendala', keys: ['incident', 'my-incidents'] },
+            { label: 'Akun', keys: ['profile'] },
+          ].map((group) => <div key={group.label} className="pb-3">
+            <p className={cn('px-2 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500', collapsed && 'lg:hidden')}>{group.label}</p>
+            {DRIVER_NAV_ITEMS.filter((item) => group.keys.includes(item.key)).map((item) => {
             const Icon = item.icon;
             const active = isDriverNavActive(pathname, item.href);
             const badge = badgeFor(item.key);
@@ -203,7 +202,8 @@ export function DriverSidebar({
                 {badge}
               </Link>
             );
-          })}
+            })}
+          </div>)}
         </nav>
 
         {/* Account */}
@@ -227,7 +227,7 @@ export function DriverSidebar({
                   {me?.user.name || 'Memuat pengguna...'}
                 </span>
                 <span className="block truncate text-[10px] text-slate-500">
-                  {me?.activeMembership.organizationName || 'FleetOps'} · Pengemudi
+                  {organizationLabel(me?.activeMembership.organizationName)} · Pengemudi
                 </span>
               </span>
             </Link>

@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { apiFetch } from '@/lib/api-client';
 import { CreateCustomerSchema, UpdateCustomerSchema, CreateJobSchema } from '@fleetops/contracts';
 import { useToast } from '@/components/ui/notification';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import {
   ArrowLeft,
   Plus,
@@ -65,6 +66,7 @@ interface StopFormItem {
 }
 
 export default function NewJobPage() {
+  const confirm = useConfirm();
   const router = useRouter();
   const { success: toastSuccess, error: toastError } = useToast();
 
@@ -240,7 +242,7 @@ export default function NewJobPage() {
 
   const deleteCustomer = async () => {
     const customer = customers.find(item => item.id === customerId);
-    if (!customer || !window.confirm(`Hapus pelanggan ${customer.name}? Pelanggan pada tugas yang sudah ada tidak dapat dihapus.`)) return;
+    if (!customer || !await confirm({ message: `Hapus pelanggan ${customer.name}? Pelanggan pada tugas yang sudah ada tidak dapat dihapus.`, confirmLabel: 'Hapus pelanggan', danger: true })) return;
     try {
       await apiFetch(`/customers/${customer.id}`, { method: 'DELETE' });
       setCustomers(previous => previous.filter(item => item.id !== customer.id));

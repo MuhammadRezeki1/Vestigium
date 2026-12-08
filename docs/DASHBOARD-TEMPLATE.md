@@ -8,7 +8,7 @@ Pakai **shadcn/ui `dashboard-01`**, sumber https://ui.shadcn.com/blocks/dashboar
 
 | Komponen `dashboard-01` | Ganti dengan |
 | --- | --- |
-| `app-sidebar` | Ringkasan, Peta, Tugas, Kendaraan, Insiden, Laporan, Perawatan, Pengaturan; item menurut role. |
+| `app-sidebar` | Kelompok Pemantauan, Operasional, Analisis & Laporan, Administrasi menurut role; sidebar desktop penuh 20rem. Portal Driver dikelompokkan menurut Ringkasan, Pekerjaan, Kendala, Akun. |
 | `section-cards` | Tugas hari ini, selesai, terlambat, kendaraan stale, insiden belum selesai. |
 | `chart-area-interactive` | Tugas selesai per hari dan alasan gagal; label rentang tanggal. |
 | `data-table` | Tugas perlu tindakan, status, deadline, kendaraan/pengemudi. |
@@ -22,7 +22,7 @@ Pakai **shadcn/ui `dashboard-01`**, sumber https://ui.shadcn.com/blocks/dashboar
 4. **Kendaraan (`/vehicles`)**: identitas kendaraan, penugasan berjalan, status inspeksi/servis dan riwayat.
 5. **Insiden (`/incidents`, `/incidents/[id]`)**: daftar prioritas dan halaman detail penuh untuk armada, penugasan, lampiran, audit, serta aksi acknowledge/resolve dan catatan. Driver memakai sidebar `/my-incidents` dan detail `/my-incidents/[id]` untuk laporan miliknya.
 6. **Laporan (`/reports`)**: jadwal hari dan jam, IANA timezone, daftar penerima opt-in, preview PDF/WA, next run, log delivery, unduh PDF via URL bertanda tangan sementara.
-7. **Pengaturan (`/settings`)**: Admin kelola pengguna/role dan koneksi AI. Admin organisasi pemilik koneksi WAHA melihat status, tombol mulai/restart, dan QR pairing langsung pada halaman ini; QR disembunyikan setelah `WORKING`. Admin/Operator mengatur jadwal; Viewer read-only.
+7. **Pengguna & Akses (`/settings`)**: daftar anggota dan izin menerima laporan WhatsApp; tambah pengguna berada di halaman `/users/new`. **Koneksi AI & WhatsApp (`/integrations`)**: Admin mengatur provider dan memindai QR WAHA; QR disembunyikan setelah `WORKING`. Konfirmasi ya/tidak memakai dialog bersama di tengah layar.
 
 ## Halaman pengemudi
 

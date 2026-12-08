@@ -256,7 +256,7 @@ function DriverTripPageContent() {
     const lat = baseLat + (Math.random() - 0.5) * 0.005;
     const lng = baseLng + (Math.random() - 0.5) * 0.005;
     await trackerRef.current.recordSimulatedPoint(lat, lng, 8.5);
-    toastSuccess('1 Titik GPS simulasi demo berhasil dikirim ke server!');
+    toastSuccess('1 titik GPS simulasi berhasil dikirim ke server.');
   };
 
   const distanceToStop = (stop: any) => {
@@ -969,7 +969,7 @@ function DriverTripPageContent() {
               className="w-full text-xs font-semibold text-slate-200 border-slate-700 bg-slate-800 hover:bg-slate-700 h-10"
             >
               <Send className="w-3.5 h-3.5 mr-1.5 text-amber-400" />
-              Kirim Titik GPS Simulasi (Data Demo)
+              Kirim Titik GPS Simulasi
             </Button>
             <span className="block text-[10px] text-center text-slate-500 mt-2">
               Digunakan saat browser berjalan pada perangkat tanpa GPS fisik nyata
