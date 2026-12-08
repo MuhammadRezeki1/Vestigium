@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './globals.css';
 import { NotificationProvider } from '@/components/ui/notification';
@@ -16,11 +17,14 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // The per-request CSP nonce in middleware must be present when Next renders scripts.
+  await headers();
+
   return (
     <html lang="id" className="dark" suppressHydrationWarning>
       <head>
