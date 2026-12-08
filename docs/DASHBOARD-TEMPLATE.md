@@ -22,7 +22,7 @@ Pakai **shadcn/ui `dashboard-01`**, sumber https://ui.shadcn.com/blocks/dashboar
 4. **Kendaraan (`/vehicles`)**: identitas kendaraan, penugasan berjalan, status inspeksi/servis dan riwayat.
 5. **Insiden (`/incidents`, `/incidents/[id]`)**: daftar prioritas dan halaman detail penuh untuk armada, penugasan, lampiran, audit, serta aksi acknowledge/resolve dan catatan. Driver memakai sidebar `/my-incidents` dan detail `/my-incidents/[id]` untuk laporan miliknya.
 6. **Laporan (`/reports`)**: jadwal hari dan jam, IANA timezone, daftar penerima opt-in, preview PDF/WA, next run, log delivery, unduh PDF via URL bertanda tangan sementara.
-7. **Pengaturan (`/settings`)**: Admin kelola pengguna/role; Admin/Operator mengatur jadwal; Viewer read-only.
+7. **Pengaturan (`/settings`)**: Admin kelola pengguna/role dan koneksi AI. Admin organisasi pemilik koneksi WAHA melihat status, tombol mulai/restart, dan QR pairing langsung pada halaman ini; QR disembunyikan setelah `WORKING`. Admin/Operator mengatur jadwal; Viewer read-only.
 
 ## Halaman pengemudi
 

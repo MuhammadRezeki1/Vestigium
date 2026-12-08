@@ -24,6 +24,7 @@ Saat login tanpa organisasi aktif, server memilih membership aktif menurut prior
 | Atur laporan/penerima/test/retry | Ya | Ya | Tidak | Tidak |
 | Lihat laporan PDF organisasi | Ya | Ya | Tidak | Ya |
 | Kelola API key/provider AI | Ya | Tidak | Tidak | Tidak |
+| Lihat status/QR dan mulai ulang sesi WAHA | Ya, hanya organisasi pemilik koneksi | Tidak | Tidak | Tidak |
 | Tanya asisten/analisis laporan AI organisasi | Ya | Ya | Tidak | Tidak |
 
 Key AI hanya didekripsi di API server dengan `AI_ENCRYPTION_KEY` dari secret manager, dibatasi organisasi sesi, tidak dikembalikan ke browser atau log. Asisten menerima KPI agregat; analisis laporan menerima metrik dan kualitas data snapshot saja. Permintaan AI dibatasi melalui Redis per membership.
@@ -33,6 +34,8 @@ Pendaftaran armada beserta titik pool, unggah/hapus/ganti foto utama memerlukan 
 Setiap perizinan “Ya” tetap dibatasi organisasi. Admin organisasi A tidak bisa melihat B. Driver `GET /jobs/:id`, `GET /incidents/report-context`, `GET /trips/current`, `POST /trips/:id/gps-points`, dan upload bukti wajib membuktikan assignment miliknya pada organisasi aktif, bukan sekadar role driver. WebSocket room dan signed file URL diperiksa server juga. Viewer tidak boleh mendapat endpoint write meski tombol disembunyikan di frontend.
 
 ## Penerima WA
+
+Sesi WAHA adalah satu koneksi pengirim bersama pada deployment demo. `WAHA_MANAGER_ORG_ID` di server mengikat pengelolaannya ke satu organisasi. Role Admin saja belum cukup: API memeriksa membership organisasi aktif pada setiap permintaan status, QR, dan mulai ulang. `WAHA_API_KEY` hanya berada di API/worker Railway; QR tidak masuk cache atau log. Operator, Driver, Viewer, dan Admin organisasi lain ditolak.
 
 `report_recipients` hanya membership aktif pada organisasi yang sama, mempunyai `users.phone_e164`, dan `opted_in_at` terisi. Jika opt-out, isi `opted_out_at` dan hentikan pengiriman berikutnya; log delivery lampau tetap ada. Persetujuan terikat ke `phone_e164_consented`, dan nomor yang berubah memerlukan persetujuan baru. Nomor penerima tidak bebas dimasukkan oleh operator pada MVP.
 

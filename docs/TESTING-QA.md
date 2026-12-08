@@ -6,6 +6,8 @@
 | --- | --- | --- |
 | WAHA-01 | Sesi belum `WORKING`, nomor fiktif, request provider timeout | Tidak mengklaim delivered; jadwal fiktif tidak aktif; timeout setelah request menjadi `uncertain`. |
 | WAHA-02 | Webhook tanpa/salah HMAC, ack berulang atau urutan terbalik | Ditolak 401 atau idempoten; status tidak mundur; hanya ID delivery yang cocok berubah. |
+| WAHA-03 | Admin organisasi pemilik membuka Pengaturan, sesi belum ada/FAILED, lalu memindai QR | Sesi dibuat/restart, QR tampil tanpa key di respons, status berubah menjadi `WORKING`; QR disembunyikan. |
+| WAHA-04 | Tanpa sesi, role non-Admin, atau Admin organisasi lain meminta status/QR/restart | Ditolak 401/403 sebelum WAHA dipanggil; tidak ada QR/nomor/key pada respons atau cache. |
 | AI-01 | Admin A simpan key, Viewer/Operator/tenant B meminta daftar atau mengubah key | Hanya Admin A; respons tidak memuat plaintext; tenant B terisolasi. |
 | AI-02 | Analisis `runId` tenant B, prompt memuat instruksi meminta rahasia | 404 untuk tenant B; prompt hanya diberi metrik agregat dan tidak ada key/PDF/nomor/koordinat. |
 | AI-03 | Rate limit 12 permintaan per jam per membership | Permintaan ke-13 ditolak 429; provider tidak dipanggil. |

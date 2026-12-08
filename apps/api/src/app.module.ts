@@ -31,6 +31,8 @@ import { WhatsAppWebhookController } from './modules/whatsapp-webhook/whatsapp-w
 import { AiController } from './modules/ai/ai.controller.js';
 import { AiService } from './modules/ai/ai.service.js';
 import { WahaWebhookController } from './modules/whatsapp-webhook/waha-webhook.controller.js';
+import { WahaConnectionController } from './modules/whatsapp-connection/waha-connection.controller.js';
+import { WahaConnectionService } from './modules/whatsapp-connection/waha-connection.service.js';
 import { FleetGateway } from './modules/ws/fleet.gateway.js';
 import { AppController } from './app.controller.js';
 
@@ -62,6 +64,7 @@ class CommonModule {}
     WhatsAppWebhookController,
     AiController,
     WahaWebhookController,
+    WahaConnectionController,
   ],
   providers: [
     VehiclesService,
@@ -75,6 +78,7 @@ class CommonModule {}
     ReportsService,
     DashboardService,
     AiService,
+    WahaConnectionService,
   ],
 })
 export class AppModule {}

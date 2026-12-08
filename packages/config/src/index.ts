@@ -29,6 +29,7 @@ const ConfigSchema = z.object({
   WAHA_BASE_URL: z.string().default(''),
   WAHA_API_KEY: z.string().default(''),
   WAHA_SESSION: z.string().default('default'),
+  WAHA_MANAGER_ORG_ID: z.string().default(''),
   WAHA_WEBHOOK_HMAC_KEY: z.string().default(''),
   AI_ENCRYPTION_KEY: z.string().default(''),
   NINE_ROUTER_BASE_URL: z.string().url().default('https://9router.com'),

@@ -41,6 +41,14 @@ Semua endpoint di bawah memakai sesi organisasi aktif; klien tidak dapat mengiri
 
 `POST /whatsapp/waha/webhook` menerima hanya webhook WAHA dengan HMAC SHA-512 pada raw body; `message.ack` mengubah status delivery berdasarkan message ID dan tidak menurunkan status yang lebih final.
 
+Koneksi WAHA dikelola dari Pengaturan FleetOps oleh Admin pada organisasi yang ID-nya cocok dengan `WAHA_MANAGER_ORG_ID` server. API key WAHA tidak pernah dikirim ke browser. Semua respons status/QR memakai `Cache-Control: private, no-store` dan tidak memuat nomor akun.
+
+| Method/path | Izin | Kontrak |
+| --- | --- | --- |
+| `GET /whatsapp/connection` | Admin organisasi pemilik koneksi | `{status}` dari sesi `WAHA_SESSION`; `NOT_CREATED` bila belum ada. |
+| `POST /whatsapp/connection/connect` | Admin organisasi pemilik koneksi | Membuat sesi bila belum ada, memulai jika `STOPPED`, restart jika `FAILED`, dan tidak mengubah sesi yang sudah `WORKING`/`STARTING`/menunggu QR. |
+| `GET /whatsapp/connection/qr` | Admin organisasi pemilik koneksi | `{imageDataUrl}` PNG QR hanya saat `SCAN_QR_CODE`; selain itu `409`. QR diperbarui saat browser memuat status. |
+
 ## Tugas dan eksekusi
 
 | Method/path | Izin | Inti payload/hasil |

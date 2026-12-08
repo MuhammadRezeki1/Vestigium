@@ -78,6 +78,8 @@ Header dokumen menggunakan PDF yang diunggah sesuai mekanisme media template Met
 
 Alternatif demo nyata `WA_PROVIDER=waha` memakai WAHA Core/GOWS open source. API/worker memeriksa sesi `WORKING`, mengirim PDF privat sebagai base64 ke `/api/sendFile` melalui jaringan privat Railway, lalu menyimpan ID respons sebagai `submitted`. Sesi WhatsApp dipasangkan dengan QR oleh pemilik akun; data sesi persisten di volume privat. Webhook `message.ack` ber-HMAC SHA-512 memetakan `SERVER → sent`, `DEVICE → delivered`, `READ/PLAYED → read`, `ERROR → failed`. Respons submit tidak dianggap terkirim. Nomor penerima memerlukan persetujuan dan jadwal demo dengan nomor fiktif harus dinonaktifkan sebelum provider nyata diaktifkan. Karena WAHA memakai protokol WhatsApp Web, gunakan hanya untuk pengujian terkendali dan tinjau kebijakan akun sebelum operasional rutin.
 
+QR pairing tersedia langsung di Pengaturan Admin FleetOps melalui API server yang memanggil WAHA pada jaringan privat. Hanya Admin organisasi yang diikat oleh `WAHA_MANAGER_ORG_ID` boleh meminta status, memulai ulang, dan membaca QR. Dashboard WAHA tetap dapat dipakai untuk diagnosis layanan, tetapi bukan langkah pairing utama pengguna FleetOps.
+
 ## Penanganan kegagalan yang eksplisit
 
 | Tahap | Kegagalan | Tindakan |

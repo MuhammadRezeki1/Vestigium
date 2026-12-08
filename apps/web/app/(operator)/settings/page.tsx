@@ -9,6 +9,7 @@ import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@
 import { Pagination, usePagination } from '@/components/ui/pagination';
 import { apiFetch } from '@/lib/api-client';
 import { AiSettings } from '@/components/dashboard/ai-settings';
+import { WhatsAppConnectionSettings } from '@/components/dashboard/whatsapp-connection-settings';
 import { useToast } from '@/components/ui/notification';
 import { Users, Phone, ShieldCheck, Plus, Check, Settings, X, UserPlus, Truck, Shield, Eye, Lock, Mail, User } from 'lucide-react';
 
@@ -215,6 +216,7 @@ export default function OperatorSettingsPage() {
         </CardContent>
       </Card>
 
+      {isAdmin && <WhatsAppConnectionSettings />}
       {isAdmin && <AiSettings />}
 
       {/* Create User Modal */}

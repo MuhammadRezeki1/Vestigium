@@ -13,6 +13,7 @@
 | Laporan | Hari sebelumnya dalam zona IANA, PDF + template WhatsApp dengan dokumen. |
 | AI organisasi | Admin menyimpan key 9Router/OpenRouter/OpenAI/Anthropic/DeepSeek terenkripsi per organisasi; satu provider aktif. Asisten hanya menerima KPI agregat dan analisis hanya metrik/kualitas snapshot, tanpa data pribadi. Model dipilih admin agar tidak mengunci versi model yang cepat berubah. |
 | WhatsApp demo nyata | WAHA Core/GOWS di Railway dengan volume sesi dan QR pemilik akun; Meta template tetap jalur resmi untuk produksi yang memerlukan persetujuan template. |
+| Pengelolaan QR WAHA | QR ditampilkan pada Pengaturan Admin FleetOps lewat API server; satu organisasi pemilik ditetapkan dengan `WAHA_MANAGER_ORG_ID` karena sesi pengirim WAHA dipakai bersama pada deployment demo. |
 | Data | `DATABASE-DICTIONARY.md` kanonis; migrasi eksplisit; metadata file privat. |
 | Storage demo | `OBJECT_STORAGE_PROVIDER=local` (disk privat) untuk demo/CI tanpa MinIO; production memakai `s3` (MinIO/S3). Keduanya melalui service yang sama, sehingga kode domain tidak berubah. |
 | PDF | Playwright/Chromium merender HTML snapshot menjadi PDF nyata; browser harus terpasang di image API/worker. |
