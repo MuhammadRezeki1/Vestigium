@@ -58,7 +58,12 @@ export class AuthService {
        JOIN roles r ON m.role_id = r.id
        JOIN organizations o ON m.organization_id = o.id
        WHERE m.user_id = $1 AND m.status = 'active'
-       ORDER BY m.created_at ASC, m.id ASC`,
+       ORDER BY CASE r.code
+         WHEN 'admin' THEN 0
+         WHEN 'operator' THEN 1
+         WHEN 'driver' THEN 2
+         ELSE 3
+       END, m.created_at ASC, m.id ASC`,
       [user.id]
     );
 
@@ -79,7 +84,7 @@ export class AuthService {
       status: row.status,
     }));
 
-    // Choose first organization as default active
+    // Prefer the user's most capable active membership when no organization is selected yet.
     const activeMembership = memberships[0];
     const sessionId = uuidv4();
 

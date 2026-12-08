@@ -10,7 +10,7 @@ Sukses: `{ "data": ..., "meta": ... }`. Paginated: `meta.nextCursor`, `meta.limi
 
 | Method/path | Izin | Inti payload/hasil |
 | --- | --- | --- |
-| `POST /auth/login` | Publik | email/password; Set-Cookie session HttpOnly/Secure/SameSite, hasil profil & memberships. Jika user memiliki beberapa membership aktif dan belum mempunyai konteks sesi, server memilih membership aktif yang paling awal dibuat secara deterministik; user dapat berpindah melalui endpoint switch. |
+| `POST /auth/login` | Publik | email/password; Set-Cookie session HttpOnly/Secure/SameSite, hasil profil & memberships. Jika user memiliki beberapa membership aktif dan belum mempunyai konteks sesi, server memilih prioritas role Admin, Operator, Driver, Viewer; dalam role yang sama memilih membership paling awal dibuat lalu ID sebagai penentu akhir. User dapat berpindah melalui endpoint switch. |
 | `GET /auth/ws-ticket` | Login dengan cookie sesi | `{ticket}` acak sekali pakai, TTL 60 detik, `Cache-Control: no-store`. Browser memintanya melalui origin web sebelum menyambung langsung ke `/ws` pada origin API. Tiket ditukar atomik di Redis; izin room tetap dari membership sesi dan DB. |
 | `POST /auth/logout` | Login | revoke session. |
 | `GET /me` | Login | user, membership organisasi aktif, role. |

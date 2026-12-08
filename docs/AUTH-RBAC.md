@@ -6,6 +6,8 @@ WebSocket pada origin API yang terpisah menerima tiket acak sekali pakai dari `G
 
 Gunakan RBAC dengan empat role tetap, lalu pemeriksaan atribut resource (`organization_id`, `driver_membership_id`, assignment aktif, status). Sesi server disimpan pada Redis dengan cookie `HttpOnly`, `Secure` untuk HTTPS, `SameSite=Lax`, expiry terukur; setiap request memuat membership terbaru dari DB/cache pendek agar perubahan role berlaku. Endpoint tulis dengan cookie memakai double-submit CSRF (`X-CSRF-Token` = cookie `fleetops_csrf`) dan validasi Origin/Referer terhadap allowlist; request Bearer API dan webhook dikecualikan dari CSRF. Login dibatasi (default 10 percobaan/15 menit per IP+email) dan GPS dibatasi per membership (default 120 batch/menit) memakai Redis dengan header `Retry-After`. Password di-hash dengan Argon2id, tidak pernah dibagikan ke web client; tidak ada sandi bypass demo di kode login. Pembuatan anggota hanya Admin dan wajib menyertakan password minimal 8 karakter.
 
+Saat login tanpa organisasi aktif, server memilih membership aktif menurut prioritas role Admin, Operator, Driver, Viewer; jika sama, urutkan waktu pembuatan dan ID. Pilihan ini hanya menentukan konteks awal, bukan memberi izin tambahan; permintaan tetap dibatasi membership organisasi aktif. Endpoint pergantian organisasi dapat memilih membership lain milik user.
+
 ## Matriks izin
 
 | Aksi | Admin | Operator | Driver | Viewer |

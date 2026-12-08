@@ -30,6 +30,7 @@
 | AUTH-01 | Driver menebak UUID job org lain | 404/403 tanpa bocor informasi. |
 | AUTH-02 | Viewer POST tugas atau jadwal | 403. |
 | AUTH-03 | Role dicabut saat session aktif | Akses berikutnya ditolak. |
+| AUTH-04 | User memiliki membership Admin di organisasi A dan Viewer di organisasi B dengan waktu pembuatan sama; login tanpa konteks | Organisasi A dipilih sebagai konteks awal; endpoint Admin berfungsi untuk A, data B tidak terlihat sampai switch yang sah. |
 | AUTH-WS-01 | Ambil tiket WebSocket dengan cookie sah, sambung dua kali dengan tiket sama, lalu cabut sesi/membership | Hanya sambungan pertama berhasil; tiket replay, kedaluwarsa, sesi dicabut, atau membership tidak aktif tidak mendapat room. Respons tiket `no-store`. |
 | DEPLOY-01 | Jalankan web di Vercel dan API/worker/PostGIS/Redis/storage di Railway | Login melalui `/api` pada origin web, sambungan `/ws` langsung ke API, unggah/download privat, migrasi, PDF, dan health endpoint berhasil. |
 | DEPLOY-02 | Buka `/` dan `/login` pada domain Vercel tanpa sesi dengan CSP aktif | Skrip Next.js memiliki nonce yang sesuai, tidak diblokir CSP, `/` mengalihkan ke `/login`, dan form login dapat dipakai. |
