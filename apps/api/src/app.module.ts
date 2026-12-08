@@ -5,6 +5,7 @@ import { StorageService } from './common/storage.service.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { MembershipsController } from './modules/memberships/memberships.controller.js';
 import { VehiclesController } from './modules/vehicles/vehicles.controller.js';
+import { VehiclesService } from './modules/vehicles/vehicles.service.js';
 import { CustomersController } from './modules/customers/customers.controller.js';
 import { JobsController } from './modules/jobs/jobs.controller.js';
 import { JobsService } from './modules/jobs/jobs.service.js';
@@ -58,6 +59,7 @@ class CommonModule {}
     WhatsAppWebhookController,
   ],
   providers: [
+    VehiclesService,
     JobsService,
     DispatchService,
     TripsService,

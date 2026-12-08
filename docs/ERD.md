@@ -10,10 +10,16 @@ erDiagram
     USERS ||--o{ MEMBERSHIPS : bergabung
     ROLES ||--o{ MEMBERSHIPS : memberi_role
     ORGANIZATIONS ||--o{ VEHICLES : memiliki
+    VEHICLES ||--o{ VEHICLE_PHOTOS : memiliki
+    VEHICLES ||--o{ VEHICLE_EVENTS : diaudit
+    MEMBERSHIPS ||--o{ VEHICLE_PHOTOS : mengunggah
+    MEMBERSHIPS ||--o{ VEHICLE_EVENTS : bertindak
     ORGANIZATIONS ||--o{ CUSTOMERS : melayani
 ```
 
 ## Eksekusi tugas
+
+`VEHICLES.pool_location` adalah label pool opsional dan `VEHICLES.pool_position` adalah titik geografis opsional pada row yang sama. Keduanya adalah data master statis; assignment membaca titik melalui kendaraan dalam organisasi yang sama dan tidak membuat salinan koordinat baru. `pool_position` yang terisi memerlukan label.
 
 ```mermaid
 erDiagram

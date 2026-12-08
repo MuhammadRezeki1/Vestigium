@@ -1,5 +1,11 @@
 # Workflow, transisi dan aturan transaksi
 
+## Pendaftaran armada
+
+Halaman `/vehicles/new` mengirim profil dan foto dalam satu request multipart. API mengambil organisasi dan actor dari sesi, menolak field di luar allowlist, memaksa status awal `available`, dan memasukkan armada serta event audit dalam satu transaksi. Foto diverifikasi dari signature dan decode, dibatasi 5 MB/20 MP/6000 px, lalu dikode ulang WebP tanpa metadata dan disimpan privat. Bila transaksi gagal, object yang sudah ditulis dihapus. Tambah/hapus/ganti foto utama sesudah pendaftaran memerlukan Admin/Operator dan tenant yang sama; pembacaan foto juga memerlukan sesi. Kode armada unik per organisasi ditegakkan DB; konflik menjadi 409. Tanggal masa berlaku hanya data untuk pengingat kelak, tanpa perubahan status otomatis.
+
+Alamat pool dapat dicari melalui geocoder backend atau ditandai manual di peta MapLibre. Form mengirim nama/alamat dan koordinat terpilih; API memvalidasi pasangan koordinat/rentang/nama lalu menyimpan titik PostGIS dalam transaksi pendaftaran. Titik pool dibaca ulang dari DB oleh daftar/detail armada serta assignment job yang telah difilter menurut organisasi dan driver pemilik. Titik ini tidak disalin menjadi posisi GPS dan tidak berubah saat trip berjalan.
+
 ## Tugas dan penugasan
 
 ```mermaid

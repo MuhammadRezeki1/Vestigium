@@ -1,5 +1,7 @@
 # Batas cakupan dan acceptance criteria
 
+Pendaftaran armada operator memakai halaman `/vehicles/new` dan menyimpan profil serta maksimal 6 foto pada server. Alamat pool dapat dicari lewat backend atau titik dipilih manual di peta; pasangan koordinat divalidasi server dan disimpan sebagai PostGIS. Admin/Operator/Viewer organisasi melihat titik pool di detail armada, Driver hanya pada tugas yang ditugaskan kepadanya. Armada langsung `available` setelah commit, foto utama tampil di daftar/detail setelah reload, dan armada lama tanpa profil/foto/titik tetap terbaca. Validasi backend, otorisasi tenant, pembatasan file, serta audit termasuk penerimaan fitur ini; alur approval tidak digunakan.
+
 ## Definition of done lintas fitur
 
 Fitur dianggap selesai setelah migrasi dan constraint dibuat, otorisasi server diuji, error dan empty state UI tersedia, audit status tersimpan, serta skenario happy path dan kegagalan penting lulus. Jangan menyebut integrasi WhatsApp selesai jika hanya sandbox atau mock yang diuji.

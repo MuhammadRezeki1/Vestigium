@@ -195,6 +195,8 @@ export default function DriverJobDetailPage() {
         </div>
       </div>
 
+      {job.assignment?.vehiclePoolLocation && <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-4 text-sm"><p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Pool awal armada {job.assignment.vehicleCode}</p><p className="mt-1 text-slate-100">{job.assignment.vehiclePoolLocation}</p>{job.assignment.vehiclePoolLatitude !== null && job.assignment.vehiclePoolLongitude !== null && <a className="mt-2 inline-block text-amber-300 underline" href={`https://www.google.com/maps/search/?api=1&query=${job.assignment.vehiclePoolLatitude},${job.assignment.vehiclePoolLongitude}`} target="_blank" rel="noopener noreferrer">Buka titik pool di Google Maps</a>}<p className="mt-2 text-xs text-slate-400">Lokasi awal armada, bukan posisi GPS terkini.</p></div>}
+
       {/* Peta Rute Penugasan */}
       {job.stops && job.stops.length > 0 && (
         <div className="space-y-2">

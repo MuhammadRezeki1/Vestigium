@@ -9,6 +9,10 @@ Dokumen ini memberi urutan implementasi PostgreSQL + PostGIS. SQL di bawah repre
 | 0001_extensions | `pgcrypto`, `citext`, `postgis`; cek izin ekstensi environment. | `SELECT postgis_version()`. |
 | 0002_identity | organizations, users, roles, memberships; seed 4 role. | UQ email dan `(organization_id,user_id)`. |
 | 0003_master | vehicles, customers; FK org; code per org. | Cross-tenant customer/vehicle ditolak. |
+| 0014_vehicle_profile_photos | Profil kendaraan nullable, `vehicle_photos`/`vehicle_events`, FK tenant dan indeks satu foto utama. | Armada lama tetap terbaca. Rollback memerlukan backup foto/audit sebelum drop tabel atau kolom. |
+| 0015_vehicle_code_normalized_unique | Indeks unik `(organization_id, upper(code))` untuk kode lama bercampur huruf kecil/besar. | Preflight `GROUP BY organization_id, upper(code) HAVING count(*) > 1` wajib kosong; konflik lama harus diputuskan sebelum migrasi. Rollback: drop indeks ini. |
+| 0016_vehicle_code_canonical_unique | Indeks final `(organization_id, upper(btrim(code)))` menangani kode lama dengan spasi tepi; mengganti indeks 0015. | Preflight `GROUP BY organization_id, upper(btrim(code)) HAVING count(*) > 1` wajib kosong. Rollback: buat lagi indeks 0015 sebelum drop indeks 0016. |
+| 0017_vehicle_pool_position | Tambahkan `vehicles.pool_position geography(Point,4326)` nullable dan CHECK titik membutuhkan label `pool_location`. | Data lama tanpa titik tetap valid; insert titik tanpa label ditolak DB; query `ST_X`/`ST_Y` mengembalikan bujur/lintang. Rollback: drop constraint dan kolom setelah backup titik pool. |
 | 0004_dispatch | jobs, stops, assignments, trips; status/CHECK/partial unique. | Dua assignment aktif dan dua trip open ditolak. |
 | 0005_telemetry | gps_points, stop_events, proof_files; GIS/idempotensi. | Duplikat sample/event ID ditolak. |
 | 0006_operations | geofences/events, incidents/events, inspections/items, maintenance plans/work orders. | Exclusive incident subject dan vehicle/plan cocok. |

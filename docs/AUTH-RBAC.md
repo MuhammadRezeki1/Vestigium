@@ -20,6 +20,8 @@ Gunakan RBAC dengan empat role tetap, lalu pemeriksaan atribut resource (`organi
 | Atur laporan/penerima/test/retry | Ya | Ya | Tidak | Tidak |
 | Lihat laporan PDF organisasi | Ya | Ya | Tidak | Ya |
 
+Pendaftaran armada beserta titik pool, unggah/hapus/ganti foto utama memerlukan Admin atau Operator dalam organisasi sesi. Viewer boleh membaca profil, titik pool, dan foto armada dalam organisasinya, tetapi nomor rangka dan mesin tidak dikirim kepadanya. Driver tidak mendapat endpoint armada organisasi; titik pool hanya muncul dalam respons job yang memiliki assignment milik membership Driver tersebut. Semua `vehicleId`/`photoId` divalidasi terhadap `organization_id` sesi; ID tenant lain menghasilkan 404.
+
 Setiap perizinan “Ya” tetap dibatasi organisasi. Admin organisasi A tidak bisa melihat B. Driver `GET /jobs/:id`, `GET /incidents/report-context`, `GET /trips/current`, `POST /trips/:id/gps-points`, dan upload bukti wajib membuktikan assignment miliknya pada organisasi aktif, bukan sekadar role driver. WebSocket room dan signed file URL diperiksa server juga. Viewer tidak boleh mendapat endpoint write meski tombol disembunyikan di frontend.
 
 ## Penerima WA

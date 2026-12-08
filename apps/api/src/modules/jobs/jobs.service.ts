@@ -91,6 +91,9 @@ export class JobsService {
         u.name AS driver_name,
         v.code AS vehicle_code,
         v.plate_number AS vehicle_plate,
+        v.pool_location AS vehicle_pool_location,
+        ST_Y(v.pool_position::geometry) AS vehicle_pool_latitude,
+        ST_X(v.pool_position::geometry) AS vehicle_pool_longitude,
         t.id AS trip_id,
         t.started_at AS trip_started_at,
         t.ended_at AS trip_ended_at
@@ -100,7 +103,7 @@ export class JobsService {
       ${assignmentJoin}
       LEFT JOIN memberships dm ON da.driver_membership_id = dm.id
       LEFT JOIN users u ON dm.user_id = u.id
-      LEFT JOIN vehicles v ON da.vehicle_id = v.id
+      LEFT JOIN vehicles v ON da.vehicle_id = v.id AND v.organization_id = da.organization_id
       LEFT JOIN trips t
         ON t.assignment_id = da.id AND t.organization_id = da.organization_id
       WHERE ${dataWhere.conditions.join(' AND ')}
@@ -164,6 +167,9 @@ export class JobsService {
             vehicleId: r.assignment_vehicle_id,
             vehicleCode: r.vehicle_code,
             vehiclePlate: r.vehicle_plate,
+            vehiclePoolLocation: r.vehicle_pool_location,
+            vehiclePoolLatitude: r.vehicle_pool_latitude === null ? null : Number(r.vehicle_pool_latitude),
+            vehiclePoolLongitude: r.vehicle_pool_longitude === null ? null : Number(r.vehicle_pool_longitude),
             assignedAt: r.assignment_assigned_at,
             tripId: r.trip_id,
             tripStartedAt: r.trip_started_at,
@@ -248,11 +254,14 @@ export class JobsService {
          da.id, da.status, da.driver_membership_id, da.vehicle_id, da.assigned_at,
          u.name AS driver_name, u.phone_e164 AS driver_phone,
          v.code AS vehicle_code, v.plate_number AS vehicle_plate,
+         v.pool_location AS vehicle_pool_location,
+         ST_Y(v.pool_position::geometry) AS vehicle_pool_latitude,
+         ST_X(v.pool_position::geometry) AS vehicle_pool_longitude,
          t.id AS trip_id, t.started_at AS trip_started_at, t.ended_at AS trip_ended_at
        FROM dispatch_assignments da
        JOIN memberships dm ON da.driver_membership_id = dm.id
        JOIN users u ON dm.user_id = u.id
-       JOIN vehicles v ON da.vehicle_id = v.id
+       JOIN vehicles v ON da.vehicle_id = v.id AND v.organization_id = da.organization_id
        LEFT JOIN trips t
          ON t.assignment_id = da.id AND t.organization_id = da.organization_id
        WHERE da.job_id = $1 AND da.organization_id = $2
@@ -304,6 +313,9 @@ export class JobsService {
             vehicleId: assignment.vehicle_id,
             vehicleCode: assignment.vehicle_code,
             vehiclePlate: assignment.vehicle_plate,
+            vehiclePoolLocation: assignment.vehicle_pool_location,
+            vehiclePoolLatitude: assignment.vehicle_pool_latitude === null ? null : Number(assignment.vehicle_pool_latitude),
+            vehiclePoolLongitude: assignment.vehicle_pool_longitude === null ? null : Number(assignment.vehicle_pool_longitude),
             assignedAt: assignment.assigned_at,
             tripId: assignment.trip_id,
             tripStartedAt: assignment.trip_started_at,

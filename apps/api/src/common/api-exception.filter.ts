@@ -38,27 +38,34 @@ export class ApiExceptionFilter implements ExceptionFilter {
       status = HttpStatus.CONFLICT;
       code = 'CONFLICT';
       message = 'A duplicate record or conflicting state already exists';
-      details = { constraint: exception.constraint };
+      details = {};
     } else if (exception?.code === '23503') {
       // PostgreSQL foreign_key_violation
       status = HttpStatus.UNPROCESSABLE_ENTITY;
       code = 'INVALID_STATE';
       message = 'Referenced entity does not exist or violates organization scope';
-      details = { constraint: exception.constraint };
+      details = {};
     } else if (exception?.code === '23514') {
       // PostgreSQL check_violation
       status = HttpStatus.UNPROCESSABLE_ENTITY;
       code = 'INVALID_STATE';
       message = 'Data check constraint violated';
-      details = { constraint: exception.constraint };
+      details = {};
     } else if (exception?.name === 'ZodError') {
       status = HttpStatus.BAD_REQUEST;
       code = 'BAD_REQUEST';
       message = 'Request validation failed';
       details = { issues: exception.issues };
     } else {
-      console.error('Unhandled server exception:', exception);
-      message = exception?.message || message;
+      console.error('Unhandled server exception:', { requestId, type: exception?.constructor?.name, code: exception?.code });
+      // Internal storage/SQL paths and driver details must not reach clients.
+    }
+
+    if (status === HttpStatus.PAYLOAD_TOO_LARGE && request.path.startsWith('/api/v1/vehicles') &&
+        typeof message === 'string' && /file too large/i.test(message)) {
+      code = 'PHOTO_TOO_LARGE';
+      message = 'Foto melebihi batas 5 MB';
+      details = {};
     }
 
     if (status === HttpStatus.TOO_MANY_REQUESTS && details?.retryAfterSeconds) {

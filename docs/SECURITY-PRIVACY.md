@@ -4,6 +4,10 @@
 
 Titik lokasi historis, nama/nomor kontak, identitas driver, foto bukti, dan PDF operasional. Pengguna melihat hanya data organisasi dan role-nya; driver hanya tugas/riwayat miliknya. Penerima WA internal harus aktif dan memberi izin. Tampilkan data pribadi seperlunya di pesan WhatsApp.
 
+Foto armada dan nomor rangka/mesin juga data privat organisasi. Endpoint foto memeriksa sesi, role, organisasi, vehicle dan photo ID; URL storage tidak diekspos. Nomor rangka/mesin hanya pada detail Admin/Operator. Upload foto memeriksa signature, decode, animasi, dimensi dan ukuran, lalu menulis ulang WebP tanpa EXIF. Aksi create/foto dicatat di `vehicle_events` dengan actor dan waktu, tanpa isi file atau rahasia.
+
+Titik pool awal adalah data lokasi organisasi. API armada membatasinya ke Admin/Operator/Viewer organisasi sesi; Driver hanya menerima titik pool kendaraan pada assignment job miliknya. Tautan Google Maps dibentuk dari koordinat yang sudah disimpan dan baru dibuka saat pengguna memilihnya. Titik pool tidak boleh ditampilkan sebagai posisi GPS terkini.
+
 ## Kontrol teknis
 
 - HTTPS/HSTS di publik; sesi cookie HttpOnly/Secure/SameSite, CSRF token mutasi, rate limit login dan GPS; rotasi session setelah login.

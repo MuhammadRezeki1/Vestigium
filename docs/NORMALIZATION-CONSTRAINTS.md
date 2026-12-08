@@ -14,6 +14,10 @@ Model transaksi ditargetkan **3NF**: satu fakta per kolom, satu entity per tabel
 
 ## FK gabungan untuk tenant
 
+`vehicle_photos` dan `vehicle_events` memakai FK `(organization_id,vehicle_id)` ke `vehicles` serta `(organization_id,actor_membership_id)` ke `memberships`. Indeks parsial unik pada `vehicle_photos(organization_id,vehicle_id) WHERE is_primary` menjaga satu foto utama; batas 6 foto dan kuota byte ditegakkan dalam transaksi dengan kunci row organisasi/vehicle. `vehicles_org_code_canonical_uq` menjaga keunikan kode tanpa membedakan huruf besar/kecil atau spasi tepi, termasuk data lama; migrasi memerlukan preflight duplikat `upper(btrim(code))` per organisasi.
+
+`vehicles.pool_position geography(Point,4326)` menyimpan satu titik pool statis, sementara `pool_location` menyimpan labelnya. CHECK menolak titik tanpa label. API memvalidasi pasangan koordinat dan rentangnya, menyusun PostGIS dengan `ST_MakePoint(longitude, latitude)`, lalu mengembalikan koordinat dari `ST_X`/`ST_Y`. Tidak ada koordinat ganda di job/assignment; pembacaan mengikuti FK tenant kendaraan.
+
 Pada tiap tabel tenant utama tambahkan `UNIQUE (organization_id, id)` selain PK UUID. Contoh nyata:
 
 ```sql

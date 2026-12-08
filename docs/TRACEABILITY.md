@@ -6,6 +6,7 @@ Setiap baris menghubungkan kebutuhan PRD ke data, API, layar, dan pengujian. Jik
 | --- | --- | --- | --- | --- |
 | FR-01 Login dan role | `users`, `memberships`, `roles` | `/auth/*`, `/me` | login, settings | AUTH-01..03 |
 | FR-02 Master dan tugas | `customers`, `vehicles`, `jobs`, `job_stops` | `/customers`, `/vehicles`, `/jobs` | jobs, vehicles | JOB-01 |
+| FR-02A Registrasi armada | `vehicles.pool_location`, `vehicles.pool_position`, `vehicle_photos`, `vehicle_events` | `POST /vehicles`, `/vehicles/:id/photos/*`, `GET /vehicles/:id`, `GET /jobs/:id` | vehicles/new, vehicles/[id], vehicles, driver my-jobs/[id] | VEH-01..09 |
 | FR-03 Assignment | `dispatch_assignments` | `/jobs/:id/assignments`, `/assignments/:id/*` | job detail, my-jobs | JOB-02 |
 | FR-04 Trip/GPS | `trips`, `gps_points` | `/assignments/:id/start-trip`, `/trips/current`, `/trips/:id/gps-points`, `/map/vehicles` | trip, map | TRIP-01, TRIP-CURRENT-01, GPS-01..03 |
 | FR-05 Bukti stop | `stop_events`, `proof_files`, `gps_points` | `/stops/:id/events`, `/stop-events/:id/proof-files` | my-jobs detail, trip | STOP-01..03, GPS-04, FILE-01 |

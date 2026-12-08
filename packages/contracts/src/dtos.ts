@@ -40,11 +40,38 @@ export const CreateMembershipSchema = z.object({
 export type CreateMembershipDto = z.infer<typeof CreateMembershipSchema>;
 
 // Vehicle DTOs
+const optionalText = (max: number) => z.string().trim().max(max).optional();
+const optionalDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}, 'Tanggal tidak valid').optional();
+
 export const CreateVehicleSchema = z.object({
-  code: z.string().trim().min(1).max(50),
-  plateNumber: z.string().trim().max(30).optional().nullable(),
-  status: z.nativeEnum(VehicleStatus).optional().default(VehicleStatus.AVAILABLE),
-});
+  code: z.string().trim().toUpperCase().min(1).max(50).regex(/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/, 'Kode hanya huruf, angka, dan tanda hubung'),
+  plateNumber: z.string().trim().toUpperCase().transform((value) => value.replace(/\s+/g, ' '))
+    .pipe(z.string().max(30).regex(/^[A-Z]{1,2} [0-9]{1,4}(?: [A-Z]{1,3})?$/, 'Format plat tidak valid'))
+    .optional().nullable(),
+  vehicleType: z.enum(['truck','van','pickup','motorcycle','other']).optional(),
+  brand: optionalText(80),
+  model: optionalText(80),
+  productionYear: z.number().int().min(1900).max(new Date().getFullYear() + 1).optional(),
+  chassisNumber: optionalText(80),
+  engineNumber: optionalText(80),
+  capacityValue: z.number().positive().max(1000000).optional(),
+  capacityUnit: z.enum(['kg','ton']).optional(),
+  poolLocation: optionalText(160),
+  poolLatitude: z.number().finite().min(-90).max(90).optional(),
+  poolLongitude: z.number().finite().min(-180).max(180).optional(),
+  initialOdometer: z.number().min(0).max(10000000).optional(),
+  odometerUnit: z.literal('km').optional(),
+  operationalNotes: optionalText(1000),
+  registrationExpiresOn: optionalDate,
+  inspectionExpiresOn: optionalDate,
+  insuranceExpiresOn: optionalDate,
+}).strict().refine((v) => (v.capacityValue === undefined) === (v.capacityUnit === undefined), { path: ['capacityUnit'], message: 'Kapasitas dan satuan harus diisi bersama' })
+  .refine((v) => (v.initialOdometer === undefined) === (v.odometerUnit === undefined), { path: ['odometerUnit'], message: 'Odometer dan satuan harus diisi bersama' })
+  .refine((v) => (v.poolLatitude === undefined) === (v.poolLongitude === undefined), { path: ['poolLongitude'], message: 'Lintang dan bujur pool harus diisi bersama' })
+  .refine((v) => v.poolLatitude === undefined || Boolean(v.poolLocation?.trim()), { path: ['poolLocation'], message: 'Nama atau alamat pool wajib diisi untuk titik peta' });
 export type CreateVehicleDto = z.infer<typeof CreateVehicleSchema>;
 
 // Customer DTOs

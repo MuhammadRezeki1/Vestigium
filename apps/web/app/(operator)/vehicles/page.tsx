@@ -1,220 +1,80 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@/components/ui/table';
-import { Pagination, usePagination } from '@/components/ui/pagination';
 import { apiFetch } from '@/lib/api-client';
 import { useToast } from '@/components/ui/notification';
-import { Plus, Truck, X, Search, ShieldCheck } from 'lucide-react';
+import { Plus, Truck, Search } from 'lucide-react';
+
+interface VehicleRow {
+  id: string; code: string; plateNumber: string | null; status: string;
+  vehicleType: string | null; brand: string | null; model: string | null;
+  primaryPhotoUrl: string | null; createdAt: string;
+}
 
 export default function OperatorVehiclesPage() {
-  const { success: toastSuccess, error: toastError } = useToast();
-  const [vehicles, setVehicles] = useState<any[]>([]);
+  const { error: toastError } = useToast();
+  const [vehicles, setVehicles] = useState<VehicleRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [code, setCode] = useState('');
-  const [plateNumber, setPlateNumber] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [search, setSearch] = useState('');
-
-  const loadVehicles = async () => {
-    setIsLoading(true);
-    try {
-      const res = await apiFetch('/vehicles');
-      const list = res?.data || res || [];
-      setVehicles(Array.isArray(list) ? list : []);
-    } catch (err: any) {
-      console.error('Failed to load vehicles:', err);
-      toastError(err.message || 'Gagal memuat data armada');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const [canManage, setCanManage] = useState(false);
 
   useEffect(() => {
-    loadVehicles();
+    apiFetch<{ activeMembership: { roleCode: string } }>('/me')
+      .then((profile) => setCanManage(['admin','operator'].includes(profile.activeMembership.roleCode)))
+      .catch(() => setCanManage(false));
   }, []);
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!code.trim()) {
-      toastError('Kode armada wajib diisi');
-      return;
-    }
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setIsLoading(true);
+      try {
+        const list = await apiFetch<VehicleRow[]>(`/vehicles?search=${encodeURIComponent(search)}`);
+        if (!cancelled) setVehicles(list);
+      } catch (err: any) {
+        if (!cancelled) toastError(err.message || 'Gagal memuat data armada');
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    }, search ? 250 : 0);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [search, toastError]);
 
-    setIsSubmitting(true);
-    try {
-      await apiFetch('/vehicles', {
-        method: 'POST',
-        body: JSON.stringify({ code: code.trim(), plateNumber: plateNumber.trim() || undefined }),
-      });
-      toastSuccess(`Armada ${code} berhasil didaftarkan ke sistem!`);
-      setShowCreateModal(false);
-      setCode('');
-      setPlateNumber('');
-      await loadVehicles();
-    } catch (err: any) {
-      toastError(err.message || 'Gagal menambahkan kendaraan');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const filteredVehicles = vehicles.filter(
-    (v) =>
-      v.code.toLowerCase().includes(search.toLowerCase()) ||
-      (v.plateNumber && v.plateNumber.toLowerCase().includes(search.toLowerCase()))
-  );
-
-  const { data: paginatedVehicles, pagination, setPage } = usePagination(filteredVehicles, 8);
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-100 flex items-center gap-2">
-            <Truck className="w-6 h-6 text-amber-400" />
-            <span>Manajemen Armada Kendaraan</span>
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Daftar armada logistik, pelat nomor registrasi, dan status ketersediaan operasional.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button
-            onClick={() => setShowCreateModal(true)}
-            className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs h-9 shadow-lg shadow-amber-500/20"
-          >
-            <Plus className="w-4 h-4 mr-1.5" /> Tambah Kendaraan
-          </Button>
-        </div>
+  return <div className="space-y-6">
+    <div className="flex flex-col gap-4 border-b border-slate-800 pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-100"><Truck className="h-6 w-6 text-amber-400" />Manajemen Armada Kendaraan</h1>
+        <p className="mt-1 text-xs text-slate-400">Daftar armada, foto, dan status operasional organisasi Anda.</p>
       </div>
-
-      <Card className="border-slate-800 bg-slate-900/80 backdrop-blur-md overflow-hidden">
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-          <div className="relative w-full max-w-xs">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <Input
-              placeholder="Cari kode armada atau plat..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 h-8 text-xs bg-slate-800 border-slate-700 text-slate-100 placeholder:text-slate-500"
-            />
-          </div>
-          <span className="text-xs text-slate-400 font-mono">
-            Total Terdaftar: <span className="font-bold text-amber-400">{filteredVehicles.length}</span>
-          </span>
-        </div>
-
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-slate-800 hover:bg-transparent">
-                <TableHead>Kode Kendaraan</TableHead>
-                <TableHead>Nomor Plat Polisi</TableHead>
-                <TableHead>Status Operasional</TableHead>
-                <TableHead>Waktu Didaftarkan</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={4} className="text-center py-12 text-slate-400 text-xs">
-                    Memuat data armada...
-                  </TableCell>
-                </TableRow>
-              ) : paginatedVehicles.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} className="text-center py-12 text-slate-400 text-xs">
-                    Tidak ada kendaraan yang terdaftar.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                paginatedVehicles.map((v) => (
-                  <TableRow key={v.id} className="border-slate-800 hover:bg-slate-800/40">
-                    <TableCell className="font-bold text-amber-400 text-xs flex items-center font-mono">
-                      <Truck className="w-4 h-4 mr-2 text-slate-400" />
-                      {v.code}
-                    </TableCell>
-                    <TableCell className="text-xs text-slate-300 font-mono">{v.plateNumber || '-'}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          v.status === 'available'
-                            ? 'success'
-                            : v.status === 'in_service'
-                            ? 'default'
-                            : 'destructive'
-                        }
-                      >
-                        {v.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-xs text-slate-400 font-mono">
-                      {new Date(v.createdAt).toLocaleDateString('id-ID')}
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-
-          <Pagination
-            totalItems={pagination.totalItems}
-            itemsPerPage={pagination.itemsPerPage}
-            currentPage={pagination.page}
-            onPageChange={setPage}
-          />
-        </CardContent>
-      </Card>
-
-      {/* Add Vehicle Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 animate-in fade-in-0 duration-200">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-4 text-slate-100">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="font-bold text-slate-100 text-base">Registrasi Armada Baru</h3>
-              <button onClick={() => setShowCreateModal(false)} className="text-slate-400 hover:text-slate-200">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreate} className="space-y-4 text-xs">
-              <div>
-                <label className="block text-slate-300 mb-1 font-medium">Kode Armada (Unik) *</label>
-                <Input
-                  required
-                  placeholder="TRK-08 / VAN-04"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  className="bg-slate-800 border-slate-700 text-slate-100 h-9 font-mono"
-                />
-              </div>
-              <div>
-                <label className="block text-slate-300 mb-1 font-medium">Nomor Plat Polisi (Opsional)</label>
-                <Input
-                  placeholder="B 9876 NUA"
-                  value={plateNumber}
-                  onChange={(e) => setPlateNumber(e.target.value)}
-                  className="bg-slate-800 border-slate-700 text-slate-100 h-9 font-mono"
-                />
-              </div>
-              <div className="flex justify-end space-x-2 pt-3 border-t border-slate-800">
-                <Button type="button" variant="outline" onClick={() => setShowCreateModal(false)} className="border-slate-700 text-slate-300">
-                  Batal
-                </Button>
-                <Button type="submit" disabled={isSubmitting} className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">
-                  {isSubmitting ? 'Menyimpan...' : 'Simpan Armada'}
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {canManage && <Button asChild className="bg-amber-500 font-bold text-slate-950 hover:bg-amber-400"><Link href="/vehicles/new"><Plus className="mr-2 h-4 w-4" />Tambah Armada</Link></Button>}
     </div>
-  );
+    <Card className="overflow-hidden border-slate-800 bg-slate-900/80">
+      <div className="flex flex-col gap-3 border-b border-slate-800 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full max-w-sm"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari kode atau plat..." className="border-slate-700 bg-slate-800 pl-9 text-slate-100" />
+        </div>
+        <span className="text-xs text-slate-400">Total terdaftar: <b className="text-amber-400">{vehicles.length}</b></span>
+      </div>
+      <CardContent className="p-0"><div className="overflow-x-auto"><Table>
+        <TableHeader><TableRow className="border-slate-800"><TableHead>Armada</TableHead><TableHead>Plat</TableHead><TableHead>Jenis / model</TableHead><TableHead>Status</TableHead><TableHead>Didaftarkan</TableHead></TableRow></TableHeader>
+        <TableBody>{isLoading ? <TableRow><TableCell colSpan={5} className="py-12 text-center text-slate-400">Memuat armada...</TableCell></TableRow>
+          : vehicles.length === 0 ? <TableRow><TableCell colSpan={5} className="py-12 text-center text-slate-400">Tidak ada armada yang cocok.</TableCell></TableRow>
+          : vehicles.map((vehicle) => <TableRow key={vehicle.id} className="border-slate-800 hover:bg-slate-800/40">
+            <TableCell><Link href={`/vehicles/${vehicle.id}`} className="flex items-center gap-3 font-bold text-amber-400 hover:underline">
+              {vehicle.primaryPhotoUrl ? <img src={vehicle.primaryPhotoUrl} alt={`Foto ${vehicle.code}`} className="h-12 w-16 rounded-md object-cover" /> : <span className="flex h-12 w-16 items-center justify-center rounded-md bg-slate-800"><Truck className="h-5 w-5 text-slate-500" /></span>}
+              {vehicle.code}</Link></TableCell>
+            <TableCell className="font-mono text-xs text-slate-300">{vehicle.plateNumber || '—'}</TableCell>
+            <TableCell className="text-xs text-slate-300">{[vehicle.vehicleType,vehicle.brand,vehicle.model].filter(Boolean).join(' · ') || '—'}</TableCell>
+            <TableCell><Badge variant={vehicle.status === 'available' ? 'success' : vehicle.status === 'in_service' ? 'default' : 'destructive'}>{vehicle.status}</Badge></TableCell>
+            <TableCell className="text-xs text-slate-400">{new Date(vehicle.createdAt).toLocaleDateString('id-ID')}</TableCell>
+          </TableRow>)}</TableBody>
+      </Table></div></CardContent>
+    </Card>
+  </div>;
 }

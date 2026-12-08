@@ -1,5 +1,20 @@
 # Strategi uji dan QA
 
+## Registrasi armada (FR-02A)
+
+| ID | Skenario | Hasil yang wajib |
+| --- | --- | --- |
+| VEH-01 | Operator membuat armada dengan profil dan foto; reload daftar/detail | Data dari API/DB, status `available`, foto utama tersimpan dan tampil. |
+| VEH-02 | Kode sama dikirim dua kali termasuk bersamaan | Satu insert berhasil, lainnya 409 `DUPLICATE_VEHICLE_CODE`; tidak ada foto yatim. |
+| VEH-03 | Tanpa sesi, Driver, Viewer, serta payload `status`/`role`/`organizationId` palsu | Create/upload/hapus ditolak; status dan tenant dari server. |
+| VEH-04 | Org A menebak UUID armada/foto Org B | Semua baca/tulis/foto memberi 404; tidak ada byte lintas tenant. |
+| VEH-05 | JPG palsu, SVG, animasi, >5 MB, dan gambar rusak/terlalu besar | Server menolak sebelum insert; file tidak tersimpan. |
+| VEH-06 | Preview, ganti/hapus foto, pilih utama, reload, armada lama | UI dan API konsisten; row lama tanpa profil/foto tetap muncul. |
+| VEH-07 | Pilih titik pool lewat pencarian backend atau klik peta, simpan dan reload sebagai Admin/Operator/Viewer | Nama serta koordinat sama dari DB; tautan Google Maps ke titik itu. Titik disebut pool awal, tidak dipakai sebagai GPS terkini. |
+| VEH-08 | Kirim koordinat pool tunggal, di luar rentang, tanpa nama, serta titik tanpa label langsung ke DB | API menolak input tidak valid; CHECK DB menolak titik tanpa label. Buat titik valid: `ST_X`=bujur dan `ST_Y`=lintang. |
+| VEH-09 | Driver membuka tugas sendiri vs tugas orang lain/org lain, lalu cek titik pool | Hanya assignment miliknya mengandung titik pool; akses job lain 404. Driver tetap tidak dapat `GET /vehicles`. |
+
+
 ## Gate pada CI
 
 1. Format/lint dan TypeScript strict untuk web, API, worker, contracts.
