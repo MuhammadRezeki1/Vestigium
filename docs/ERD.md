@@ -70,6 +70,8 @@ erDiagram
 
 Kunci unik `report_runs(schedule_id,scheduled_for)` menjadikan satu eksekusi logis; `report_deliveries(run_id,recipient_membership_id)` mencegah duplikasi catatan penerima. Integrasi WA eksternal tetap memerlukan rekonsiliasi saat respons API tidak pasti.
 
+`REPORT_RUNS.processing_token` dan `processing_lease_until` adalah lease sementara untuk satu pemroses BullMQ. Snapshot/PDF tetap pada run yang sama bila worker mengulang setelah crash; lease bukan status bisnis atau relasi baru.
+
 ## Keputusan relasi penting
 
 - `trips` menyimpan snapshot `vehicle_id` dan `driver_membership_id`, tetapi FK gabungan ke assignment memaksa kesesuaian saat dibuat. Reassign menghasilkan assignment baru.

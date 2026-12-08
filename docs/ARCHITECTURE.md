@@ -18,7 +18,7 @@ flowchart TD
 - **API (`apps/api`)**: validasi sesi, RBAC + pemeriksaan kepemilikan, transaksi state, query PostGIS, penerimaan sampel GPS, WebSocket terautentikasi, URL upload/download terbatas.
 - **Worker (`apps/worker`)**: satu scheduler pemilik tugas (atau lock saat multi-replika), klaim due schedules, render PDF, pengiriman WA, retry, pencatatan hasil. Tidak menjadwalkan cron dari browser.
 - **Database**: sumber data relasional; `report_runs` mencatat satu eksekusi; partial unique index menahan balapan.
-- **Redis**: sesi dan BullMQ memakai prefix terpisah. Pesan antrean dapat diproses ulang; ketepatan bisnis dijaga oleh constraint DB/idempotency.
+- **Redis**: sesi/rate limit/tiket WebSocket memakai key sementara ber-TTL; BullMQ memakai prefix `fleetops:queue` pada Redis privat. Pesan antrean dapat diproses ulang; ketepatan bisnis dijaga oleh constraint DB, lease, dan idempotency.
 - **Object storage**: foto bukti dan PDF. Metadata di DB; berkas privat.
 
 ## Alur transaksi GPS

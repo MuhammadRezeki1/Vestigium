@@ -38,7 +38,7 @@ flowchart TD
     E --> F["Webhook status dan retry"]
 ```
 
-1. Worker cek menit terjadwal dengan zona IANA; `scheduled_for` adalah instant UTC dari jam lokal (`zonedTimeToUtc`), bukan tengah malam; claim DB unik `(schedule_id,scheduled_for)` dengan catch-up window 6 jam. Sweeper memproses ulang run `queued`/`generating` yang tertinggal lebih dari 5 menit memakai periode tersimpan. Jangan hanya menaruh cron in-memory per jadwal yang hilang saat deploy.
+1. Worker cek menit terjadwal dengan zona IANA; `scheduled_for` adalah instant UTC dari jam lokal (`zonedTimeToUtc`), bukan tengah malam; claim DB unik `(schedule_id,scheduled_for)` dengan catch-up window 6 jam. Setelah commit, scheduler memasukkan `runId` ke BullMQ (`report-generation`, concurrency 1). Sweeper mengantre ulang run `queued` atau `generating` yang lease DB-nya kedaluwarsa; worker baru memproses hanya setelah mengambil lease atomik tiga menit dengan heartbeat. Jangan hanya menaruh cron in-memory per jadwal yang hilang saat deploy.
 2. Agregasi snapshot yang sama dipakai untuk WA dan PDF. `renderReportPdf()` memakai Chromium Playwright `page.pdf()` dari template HTML/CSS; PDF disimpan privat melalui `OBJECT_STORAGE_PROVIDER=s3` (MinIO/S3) atau `local` (disk privat untuk demo/CI) dan diunduh melalui endpoint terotorisasi. `report_run.status` `queued→generating→generated→completed/partial_failed/failed`; run tetap `generated` selama ada delivery `submitted/sent/uncertain`.
 3. Upload media privat ke Cloud API atau gunakan mekanisme media yang sesuai template, kirim tiap recipient dengan `report_deliveries` unik. Buat `report_delivery_attempts` sebelum memanggil provider; simpan `wa_message_id` dan status pada attempt serta snapshot delivery. Status delivery `pending→submitted→sent→delivered/read` atau `failed/uncertain`. Adapter `mock` mencatat payload berlabel simulasi dan hanya menulis `submitted`; ia tidak pernah menulis `delivered`. Adapter `meta` memakai `/media` lalu `/messages`; respons hilang/timeout menjadi `uncertain` dan tidak di-retry otomatis.
 4. Webhook status memverifikasi `X-Hub-Signature-256` HMAC-SHA256 atas raw body dengan `WHATSAPP_APP_SECRET`; tanpa signature valid dibalas 401. Event duplikat/tidak berurutan di-update idempotent tanpa mundur dari delivered ke submitted; delivered/read boleh memperbaiki failed, dan run difinalisasi hanya saat tidak ada lagi delivery menunggu.
@@ -46,6 +46,10 @@ flowchart TD
 6. Retry pasti gagal memakai backoff dan batas percobaan; error invalid template/nomor/opt-out tidak diulang otomatis. Admin melihat dashboard log dan dapat menguji template ke penerima opt-in.
 
 File PDF/thumbnail tidak disimpan di Git atau URL publik permanen. Berikan unduh melalui endpoint terotorisasi. WA dan PDF memuat data agregat seperlunya. Rujukan render https://playwright.dev/docs/api/class-page#page-pdf dan status media https://www.postman.com/meta/whatsapp-business-platform/overview .
+
+Saat pemroses mati setelah attempt pengiriman berstatus `started` dan sebelum respons provider tersimpan, pemulihan mengubah attempt serta delivery menjadi `uncertain`. Pemroses tidak mengirim ulang otomatis. Snapshot dan PDF yang sudah tersimpan dipakai kembali saat job BullMQ diulang.
+
+Endpoint uji manual mengambil lease DB 10 menit saat membuat run. Bila pemrosesan API gagal, run kembali `queued` agar worker dapat memulihkannya; proses uji yang selesai melepaskan lease setelah status delivery tersimpan.
 
 ## Algoritme scheduler yang dapat diulang
 

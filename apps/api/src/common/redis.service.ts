@@ -47,19 +47,22 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     windowSeconds: number
   ): Promise<{ allowed: boolean; remaining: number; retryAfterSeconds: number }> {
     const redisKey = `ratelimit:${key}`;
-    const results = await this.client
-      .multi()
-      .incr(redisKey)
-      .ttl(redisKey)
-      .exec();
-
-    const count = Number(results?.[0]?.[1] ?? 0);
-    let ttl = Number(results?.[1]?.[1] ?? -1);
-
-    if (count === 1 || ttl < 0) {
-      await this.client.expire(redisKey, windowSeconds);
-      ttl = windowSeconds;
-    }
+    // Increment and expiry must be atomic: a crash between INCR and EXPIRE
+    // must not leave a permanent rate-limit key behind.
+    const [rawCount, rawTtl] = (await this.client.eval(
+      `local count = redis.call('INCR', KEYS[1])
+       local ttl = redis.call('TTL', KEYS[1])
+       if ttl < 0 then
+         redis.call('EXPIRE', KEYS[1], ARGV[1])
+         ttl = tonumber(ARGV[1])
+       end
+       return {count, ttl}`,
+      1,
+      redisKey,
+      windowSeconds
+    )) as [number, number];
+    const count = Number(rawCount);
+    const ttl = Number(rawTtl);
 
     return {
       allowed: count <= limit,

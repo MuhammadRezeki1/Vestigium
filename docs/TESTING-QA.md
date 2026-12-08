@@ -61,6 +61,9 @@
 | REP-03 | Dua penerima, satu gagal | Run partial_failed, yang berhasil tidak dikirim ulang. |
 | REP-04 | WA accepted, respons hilang | Status uncertain, tidak retry otomatis hingga rekonsiliasi. |
 | REP-05 | Webhook duplikat/out-of-order | Satu transisi maju, tidak mundur. |
+| REP-QUEUE-01 | Matikan Redis sesudah `report_run` dicatat tetapi sebelum enqueue; pulihkan Redis | Sweeper mengantre ulang `runId` dan tepat satu run logis diproses. |
+| REP-QUEUE-02 | Dua worker mengambil run sama, lalu satu mati setelah attempt WA `started` | Hanya satu lease DB aktif; attempt yang belum mendapat respons ditandai `uncertain` dan tidak dikirim ulang otomatis. |
+| REDIS-01 | Request rate limit pertama dan retry bersamaan, lalu periksa TTL key | Counter dan TTL terbentuk atomik; tidak ada key rate limit permanen. |
 | FILE-01 | Viewer org lain membuka URL PDF/bukti | Ditolak; URL pendek berakhir. |
 | GEO-01 | Dua GPS melintasi polygon sesuai aturan | Event masuk/keluar dedup; gap GPS tidak diklaim pasti. |
 

@@ -5,6 +5,7 @@
 - Vercel: satu proyek dari `apps/web` pada repo GitHub; framework Next.js, sumber paket workspace di luar root directory harus disertakan. Build command dari root repo: `pnpm --filter @fleetops/web... build`. Set `API_PROXY_ORIGIN=https://<domain-api-railway>` (tanpa slash akhir) dan `NEXT_PUBLIC_WS_URL` ke origin API yang sama. `API_PROXY_ORIGIN` wajib pada build Vercel; web mem-proxy `/api/v1/*` tetapi Socket.IO tersambung langsung ke Railway.
 - Railway: satu proyek dengan layanan `api`, `worker`, PostGIS, Redis, dan bucket privat. Layanan kode memakai root repo `/`, `RAILWAY_DOCKERFILE_PATH=/deploy/Dockerfile.railway`. API memakai CMD default; worker start command `pnpm --filter @fleetops/worker start`. API pre-deploy command `pnpm --filter @fleetops/db migrate`; jangan pasang migrasi yang sama pada worker. API public domain dan health path `/api/v1/health`; worker tidak mendapat public domain. Docker image memasang Chromium untuk render PDF.
 - PostGIS harus tersedia sebelum migrasi `0001_extensions.sql`; PostgreSQL biasa tanpa paket PostGIS gagal. Redis dipakai sesi dan antrean; keduanya tersedia melalui variable reference privat Railway.
+- Redis Railway memakai volume `/data` dan jaringan privat. Pastikan `maxmemory-policy=noeviction` untuk BullMQ, lalu verifikasi backup dan kapasitas sebelum produksi; jangan mengaktifkan TCP proxy publik untuk aplikasi. API memakai retry Redis terbatas, sedangkan koneksi worker BullMQ menunggu pemulihan Redis. Queue menyimpan hanya `runId` dan prefix `fleetops:queue`; state yang harus dipulihkan tetap di PostgreSQL.
 - API dan worker memakai `DATABASE_URL`, `REDIS_URL`, `SESSION_SECRET`, `APP_ENV=demo` (atau `production` setelah gate produksi), `NODE_ENV=production`, `APP_BASE_URL=https://<domain-web-vercel>`, `API_PUBLIC_BASE_URL=https://<domain-api-railway>`, `WA_PROVIDER=mock` untuk demo. Set CORS hanya origin web. `PORT` mengikuti port layanan Railway.
 - Object storage production/demo publik memakai `OBJECT_STORAGE_PROVIDER=s3`; bucket Railway baru memerlukan `OBJECT_STORAGE_FORCE_PATH_STYLE=false`, `OBJECT_STORAGE_REGION=auto`, dan endpoint/bucket/akses dari variable reference Railway. Jangan memakai disk container untuk bukti/PDF yang harus bertahan restart.
 - Cookie sesi diterbitkan pada origin web melalui proxy `/api`, sementara WebSocket mengambil tiket sekali pakai melalui `GET /api/v1/auth/ws-ticket` dan menyambung langsung ke API. Uji login, CSRF, tiket replay, dan reconnect pada dua domain publik. Tiket hidup 60 detik dan tidak boleh masuk log/cache.
@@ -44,7 +45,7 @@ Rahasia di secret manager/env server; `NEXT_PUBLIC_*` hanya nilai yang memang am
 ## Deploy berurutan
 
 1. Backup DB dan periksa migration; jalankan migration satu kali sebelum API baru menerima trafik.
-2. Deploy API dan worker versi kontrak kompatibel; worker tetap satu scheduler leader atau memakai DB lease/lock.
+2. Deploy API lebih dulu agar migration `0018_report_run_lease.sql` selesai, lalu worker BullMQ. Scheduler boleh lebih dari satu replika karena slot run unik dan lease DB memagari pemrosesan.
 3. Deploy Next.js, lalu smoke test login, map, satu job, GPS simulasi, PDF dan webhook staging.
 4. Rollback aplikasi bila perlu; migrasi destructive dilakukan dengan pola expand–migrate–contract, bukan drop kolom serentak.
 

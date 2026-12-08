@@ -20,6 +20,7 @@ import {
 } from '@fleetops/report-templates';
 import { sendReportDocument } from '@fleetops/whatsapp';
 import { config } from '@fleetops/config';
+import { randomUUID } from 'crypto';
 import {
   addLocalDays,
   localDayBoundsUtc,
@@ -368,17 +369,21 @@ export class ReportsService {
     const schedule = schedRes.rows[0];
     const { localDate, periodStart, periodEnd } = this.previousDayPeriod(schedule.timezone);
 
+    const processingToken = randomUUID();
     const runRes = await this.db.query(
       `INSERT INTO report_runs (
          organization_id, schedule_id, scheduled_for,
-         period_start_at, period_end_at, status
-       ) VALUES ($1, $2, now(), $3, $4, 'generating')
+         period_start_at, period_end_at, status,
+         processing_token, processing_lease_until
+       ) VALUES ($1, $2, now(), $3, $4, 'generating', $5,
+                 now() + interval '10 minutes')
        RETURNING id`,
       [
         membership.organizationId,
         scheduleId,
         periodStart.toISOString(),
         periodEnd.toISOString(),
+        processingToken,
       ]
     );
 
@@ -403,10 +408,10 @@ export class ReportsService {
 
       await this.db.query(
         `UPDATE report_runs
-         SET status = 'generated', summary_snapshot = $1::jsonb,
+         SET summary_snapshot = $1::jsonb,
              pdf_storage_key = $2, generated_at = now(), updated_at = now()
-         WHERE id = $3 AND organization_id = $4`,
-        [JSON.stringify(snapshot), pdfKey, runId, membership.organizationId]
+         WHERE id = $3 AND organization_id = $4 AND processing_token = $5`,
+        [JSON.stringify(snapshot), pdfKey, runId, membership.organizationId, processingToken]
       );
 
       const recipientsRes = await this.db.query(
@@ -421,7 +426,8 @@ export class ReportsService {
         runId,
         scheduleId,
         recipientsRes.rows,
-        snapshot
+        snapshot,
+        processingToken
       );
 
       return {
@@ -436,9 +442,11 @@ export class ReportsService {
       };
     } catch (err) {
       await this.db.query(
-        `UPDATE report_runs SET status = 'failed', updated_at = now()
-         WHERE id = $1 AND organization_id = $2`,
-        [runId, membership.organizationId]
+        `UPDATE report_runs
+         SET status = 'queued', processing_token = NULL,
+             processing_lease_until = NULL, updated_at = now()
+         WHERE id = $1 AND organization_id = $2 AND processing_token = $3`,
+        [runId, membership.organizationId, processingToken]
       );
       throw err;
     }
@@ -524,7 +532,8 @@ export class ReportsService {
     runId: string,
     scheduleId: string,
     recipients: RunRecipient[],
-    snapshot: ReportSummarySnapshot
+    snapshot: ReportSummarySnapshot,
+    processingToken: string
   ) {
     const pdf = await this.getPdfBufferForDelivery(organizationId, runId);
 
@@ -656,13 +665,14 @@ export class ReportsService {
        SET status = CASE
          WHEN NOT EXISTS (
            SELECT 1 FROM report_deliveries rd
-           WHERE rd.run_id = rr.id AND rd.status IN ('pending','submitted','sent','delivered','read')
+           WHERE rd.run_id = rr.id AND rd.status IN ('pending','submitted','sent','delivered','read','uncertain')
          ) THEN 'failed'
          ELSE 'generated'
        END,
+       processing_token = NULL, processing_lease_until = NULL,
        updated_at = now()
-       WHERE rr.id = $1 AND rr.organization_id = $2`,
-      [runId, organizationId]
+       WHERE rr.id = $1 AND rr.organization_id = $2 AND rr.processing_token = $3`,
+      [runId, organizationId, processingToken]
     );
   }
 

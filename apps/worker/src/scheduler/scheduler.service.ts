@@ -6,6 +6,8 @@ import {
 } from '@fleetops/report-templates';
 import { sendReportDocument } from '@fleetops/whatsapp';
 import { config } from '@fleetops/config';
+import { Queue } from 'bullmq';
+import { randomUUID } from 'crypto';
 import { WorkerStorage } from '../storage.js';
 import {
   addLocalDays,
@@ -27,28 +29,28 @@ interface ScheduleRow {
   weekdays: number[];
 }
 
-interface SweepRunRow {
-  id: string;
-  organization_id: string;
-  schedule_id: string;
-  period_start_at: Date;
-  period_end_at: Date;
-  name: string;
-  timezone: string;
-}
-
 const CATCH_UP_WINDOW_MS = 6 * 3600 * 1000;
+const LEASE_SECONDS = 180;
 
 export class SchedulerService {
   private isRunning = false;
   private readonly storage = new WorkerStorage();
+  private timer?: NodeJS.Timeout;
+  private activeTick?: Promise<void>;
+
+  constructor(private readonly queue: Queue<{ runId: string }>) {}
 
   start(intervalMs = 60000) {
     console.log('[Worker Scheduler] Started running background ticks every', intervalMs, 'ms');
-    this.tick().catch(console.error);
-    setInterval(() => {
-      this.tick().catch(console.error);
+    this.activeTick = this.tick();
+    this.timer = setInterval(() => {
+      this.activeTick = this.tick();
     }, intervalMs);
+  }
+
+  async stop() {
+    if (this.timer) clearInterval(this.timer);
+    await this.activeTick;
   }
 
   async tick() {
@@ -116,7 +118,7 @@ export class SchedulerService {
         if (claimRes.rowCount && claimRes.rowCount > 0) {
           const runId = claimRes.rows[0].id;
           console.log(`[Worker Scheduler] Claimed report run ${runId} for schedule ${sched.name}`);
-          await this.processRun(sched, runId, startUtc, endUtc, previousLocalDate);
+          await this.enqueueRun(runId);
         }
       } catch (err) {
         console.error(`Error checking schedule ${sched.id}:`, err);
@@ -124,40 +126,30 @@ export class SchedulerService {
     }
   }
 
-  /**
-   * Run yang tertinggal karena restart/deploy diproses ulang dengan periode
-   * yang sudah tersimpan; tidak mengubah snapshot run lama.
-   */
+  private async enqueueRun(runId: string) {
+    await this.queue.add('generate-report', { runId }, {
+      jobId: `report-${runId}`,
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 5000, jitter: 0.5 },
+      removeOnComplete: true,
+      removeOnFail: { count: 1000 },
+    });
+  }
+
+  /** Re-enqueue DB runs left behind by a Redis outage or a worker restart. */
   private async sweepStaleRuns() {
     const staleRes = await pool.query(
-      `SELECT rr.id, rr.organization_id, rr.schedule_id,
-              rr.period_start_at, rr.period_end_at,
-              rs.name, rs.timezone
-       FROM report_runs rr
-       JOIN report_schedules rs ON rr.schedule_id = rs.id
-       WHERE rr.status IN ('queued','generating')
-         AND rr.updated_at < now() - interval '5 minutes'
-       ORDER BY rr.created_at ASC
+      `SELECT id
+       FROM report_runs
+       WHERE (status = 'queued' AND updated_at < now() - interval '10 seconds')
+          OR (status = 'generating'
+              AND (processing_lease_until IS NULL OR processing_lease_until < now()))
+       ORDER BY created_at ASC
        LIMIT 10`
     );
 
-    for (const run of staleRes.rows as SweepRunRow[]) {
-      const localDate = this.localDateOf(run.period_start_at, run.timezone);
-      await this.processRun(
-        {
-          id: run.schedule_id,
-          organization_id: run.organization_id,
-          name: run.name,
-          local_time: '00:00',
-          timezone: run.timezone,
-          period_policy: 'previous_calendar_day',
-          weekdays: [],
-        },
-        run.id,
-        new Date(run.period_start_at),
-        new Date(run.period_end_at),
-        localDate
-      );
+    for (const run of staleRes.rows as Array<{ id: string }>) {
+      await this.enqueueRun(run.id);
     }
   }
 
@@ -168,59 +160,112 @@ export class SchedulerService {
       .padStart(2, '0')}-${parts.day.toString().padStart(2, '0')}`;
   }
 
-  private async processRun(
-    sched: ScheduleRow,
-    runId: string,
-    periodStart: Date,
-    periodEnd: Date,
-    localDate: string
-  ) {
+  async processRun(runId: string) {
+    const token = randomUUID();
     const claim = await pool.query(
       `UPDATE report_runs
-       SET status = 'generating', updated_at = now()
-       WHERE id = $1 AND organization_id = $2
-         AND status IN ('queued','generating')
-       RETURNING id`,
-      [runId, sched.organization_id]
+       SET status = 'generating', processing_token = $2,
+           processing_lease_until = now() + ($3::int * interval '1 second'),
+           updated_at = now()
+       WHERE id = $1 AND status IN ('queued','generating')
+         AND (processing_token IS NULL OR processing_lease_until < now())
+       RETURNING organization_id, schedule_id, period_start_at, period_end_at,
+                 summary_snapshot, pdf_storage_key`,
+      [runId, token, LEASE_SECONDS]
     );
-
     if (!claim.rowCount) return;
 
-    try {
-      const snapshot = await withTransaction(async (client) =>
-        this.generateSnapshot(
-          client,
-          sched.organization_id,
-          runId,
-          sched.timezone,
-          localDate,
-          periodStart,
-          periodEnd
-        )
+    const run = claim.rows[0];
+    let leaseLost = false;
+    const heartbeat = setInterval(() => {
+      pool.query(
+        `UPDATE report_runs
+         SET processing_lease_until = now() + ($3::int * interval '1 second')
+         WHERE id = $1 AND processing_token = $2 AND status = 'generating'`,
+        [runId, token, LEASE_SECONDS]
+      ).then((result) => {
+        if (!result.rowCount) leaseLost = true;
+      }).catch((err) => console.error(`[Worker] Lease heartbeat failed for ${runId}:`, err));
+    }, 30000);
+    heartbeat.unref();
+
+    const assertLease = async () => {
+      if (leaseLost) throw new Error(`Report run ${runId} lease was lost`);
+      const owner = await pool.query(
+        `SELECT 1 FROM report_runs
+         WHERE id = $1 AND processing_token = $2
+           AND processing_lease_until > now() AND status = 'generating'`,
+        [runId, token]
       );
+      if (!owner.rowCount) throw new Error(`Report run ${runId} lease was lost`);
+    };
 
-      const pdfKey = `reports/${sched.organization_id}/${runId}.pdf`;
-      const pdf = await renderReportPdf(renderReportHtml(snapshot));
-      await this.storage.put(pdfKey, pdf, 'application/pdf', { 'run-id': runId });
+    try {
+      const schedRes = await pool.query(
+        `SELECT name, timezone FROM report_schedules
+         WHERE id = $1 AND organization_id = $2`,
+        [run.schedule_id, run.organization_id]
+      );
+      const sched: ScheduleRow = {
+        id: run.schedule_id,
+        organization_id: run.organization_id,
+        name: schedRes.rows[0].name,
+        timezone: schedRes.rows[0].timezone,
+        local_time: '00:00',
+        period_policy: 'previous_calendar_day',
+        weekdays: [],
+      };
+      const periodStart = new Date(run.period_start_at);
+      const periodEnd = new Date(run.period_end_at);
+      const localDate = this.localDateOf(periodStart, sched.timezone);
+      const snapshot: ReportSummarySnapshot = run.summary_snapshot ||
+        await withTransaction(async (client) =>
+          this.generateSnapshot(
+            client, sched.organization_id, runId, sched.timezone,
+            localDate, periodStart, periodEnd
+          )
+        );
 
+      const pdfKey = run.pdf_storage_key || `reports/${sched.organization_id}/${runId}.pdf`;
+      let pdf: Buffer | null = run.pdf_storage_key ? await this.storage.get(pdfKey) : null;
+      if (!pdf) {
+        pdf = await renderReportPdf(renderReportHtml(snapshot));
+        await assertLease();
+        await this.storage.put(pdfKey, pdf, 'application/pdf', { 'run-id': runId });
+      }
+
+      await assertLease();
       await pool.query(
         `UPDATE report_runs
-         SET status = 'generated', summary_snapshot = $1::jsonb,
-             pdf_storage_key = $2, generated_at = now(), updated_at = now()
-         WHERE id = $3 AND organization_id = $4`,
-        [JSON.stringify(snapshot), pdfKey, runId, sched.organization_id]
+         SET summary_snapshot = $1::jsonb, pdf_storage_key = $2,
+             generated_at = COALESCE(generated_at, now()), updated_at = now()
+         WHERE id = $3 AND processing_token = $4`,
+        [JSON.stringify(snapshot), pdfKey, runId, token]
       );
 
-      await this.createDeliveries(sched, runId, pdf, snapshot);
-
+      await this.createDeliveries(sched, runId, pdf, snapshot, token, assertLease);
       console.log(`[Worker] Report run ${runId} generated (${pdf.length} bytes PDF)`);
     } catch (err) {
       console.error(`[Worker] Failed processing report run ${runId}:`, err);
       await pool.query(
-        `UPDATE report_runs SET status = 'failed', updated_at = now() WHERE id = $1`,
-        [runId]
-      );
+        `UPDATE report_runs
+         SET status = 'queued', processing_token = NULL,
+             processing_lease_until = NULL, updated_at = now()
+         WHERE id = $1 AND processing_token = $2`,
+        [runId, token]
+      ).catch((releaseError) => console.error(`[Worker] Lease release failed for ${runId}:`, releaseError));
+      throw err;
+    } finally {
+      clearInterval(heartbeat);
     }
+  }
+
+  async markFailed(runId: string) {
+    await pool.query(
+      `UPDATE report_runs SET status = 'failed', updated_at = now()
+       WHERE id = $1 AND status = 'queued' AND processing_token IS NULL`,
+      [runId]
+    );
   }
 
   private whatsappConfig() {
@@ -259,20 +304,19 @@ export class SchedulerService {
     sched: ScheduleRow,
     runId: string,
     pdf: Buffer,
-    snapshot: ReportSummarySnapshot
+    snapshot: ReportSummarySnapshot,
+    token: string,
+    assertLease: () => Promise<void>
   ) {
     const recipientsRes = await pool.query(
-      `SELECT rr.recipient_membership_id, rr.phone_e164_consented,
-              rr.opted_out_at, m.status AS membership_status, u.phone_e164 AS user_phone
+      `SELECT rr.recipient_membership_id, rr.phone_e164_consented
        FROM report_recipients rr
-       JOIN memberships m
-         ON rr.recipient_membership_id = m.id AND m.organization_id = rr.organization_id
-       JOIN users u ON m.user_id = u.id
        WHERE rr.schedule_id = $1 AND rr.organization_id = $2`,
       [sched.id, sched.organization_id]
     );
 
     for (const recipient of recipientsRes.rows) {
+      await assertLease();
       const insertRes = await pool.query(
         `INSERT INTO report_deliveries (
            organization_id, run_id, recipient_membership_id,
@@ -288,48 +332,86 @@ export class SchedulerService {
         ]
       );
 
-      if (!insertRes.rowCount) continue;
-      const deliveryId = insertRes.rows[0].id;
+      const deliveryId = insertRes.rows[0]?.id || (await pool.query(
+        `SELECT id FROM report_deliveries
+         WHERE run_id = $1 AND recipient_membership_id = $2`,
+        [runId, recipient.recipient_membership_id]
+      )).rows[0].id;
 
-      const consentInvalid =
-        recipient.opted_out_at !== null ||
-        recipient.membership_status !== 'active' ||
-        recipient.user_phone !== recipient.phone_e164_consented;
-
-      if (consentInvalid) {
-        const reason =
-          recipient.opted_out_at !== null
-            ? 'RECIPIENT_OPTED_OUT'
-            : recipient.membership_status !== 'active'
-            ? 'RECIPIENT_INACTIVE'
-            : 'RECIPIENT_PHONE_CHANGED';
-        await pool.query(
-          `UPDATE report_deliveries
-           SET status = 'failed', last_error = $1, updated_at = now()
-           WHERE id = $2`,
-          [reason, deliveryId]
+      const attemptId = await withTransaction(async (client) => {
+        const delivery = await client.query(
+          `SELECT status, attempt_count FROM report_deliveries WHERE id = $1 FOR UPDATE`,
+          [deliveryId]
         );
-        continue;
-      }
+        if (delivery.rows[0].status !== 'pending') return null;
 
-      await pool.query(
-        `UPDATE report_deliveries
-         SET attempt_count = attempt_count + 1, updated_at = now()
-         WHERE id = $1`,
-        [deliveryId]
-      );
+        // A started attempt after a crash may already have reached the provider.
+        // Preserve uncertainty instead of sending the document a second time.
+        const unfinished = await client.query(
+          `SELECT id FROM report_delivery_attempts
+           WHERE delivery_id = $1 AND status = 'started' LIMIT 1`,
+          [deliveryId]
+        );
+        if (unfinished.rowCount) {
+          await client.query(
+            `UPDATE report_delivery_attempts
+             SET status = 'uncertain', error_code = 'RESPONSE_UNKNOWN', finished_at = now()
+             WHERE id = $1`,
+            [unfinished.rows[0].id]
+          );
+          await client.query(
+            `UPDATE report_deliveries
+             SET status = 'uncertain', last_error = 'RESPONSE_UNKNOWN', updated_at = now()
+             WHERE id = $1`,
+            [deliveryId]
+          );
+          return null;
+        }
 
-      const attemptRes = await pool.query(
-        `INSERT INTO report_delivery_attempts (
-           organization_id, delivery_id, attempt_no, status
-         ) VALUES (
-           $1, $2,
-           (SELECT attempt_count FROM report_deliveries WHERE id = $2),
-           'started'
-         ) RETURNING id`,
-        [sched.organization_id, deliveryId]
-      );
+        const consent = await client.query(
+          `SELECT rr.opted_out_at, m.status AS membership_status,
+                  u.phone_e164 AS user_phone
+           FROM report_recipients rr
+           JOIN memberships m ON m.id = rr.recipient_membership_id
+             AND m.organization_id = rr.organization_id
+           JOIN users u ON u.id = m.user_id
+           WHERE rr.schedule_id = $1 AND rr.organization_id = $2
+             AND rr.recipient_membership_id = $3`,
+          [sched.id, sched.organization_id, recipient.recipient_membership_id]
+        );
+        const current = consent.rows[0];
+        const invalidReason = !current ? 'RECIPIENT_REMOVED'
+          : current.opted_out_at !== null ? 'RECIPIENT_OPTED_OUT'
+          : current.membership_status !== 'active' ? 'RECIPIENT_INACTIVE'
+          : current.user_phone !== recipient.phone_e164_consented ? 'RECIPIENT_PHONE_CHANGED'
+          : null;
+        if (invalidReason) {
+          await client.query(
+            `UPDATE report_deliveries
+             SET status = 'failed', last_error = $1, updated_at = now()
+             WHERE id = $2`,
+            [invalidReason, deliveryId]
+          );
+          return null;
+        }
 
+        const attemptNo = Number(delivery.rows[0].attempt_count) + 1;
+        await client.query(
+          `UPDATE report_deliveries
+           SET attempt_count = $1, updated_at = now() WHERE id = $2`,
+          [attemptNo, deliveryId]
+        );
+        const started = await client.query(
+          `INSERT INTO report_delivery_attempts (
+             organization_id, delivery_id, attempt_no, status
+           ) VALUES ($1, $2, $3, 'started') RETURNING id`,
+          [sched.organization_id, deliveryId, attemptNo]
+        );
+        return started.rows[0].id as string;
+      });
+      if (!attemptId) continue;
+
+      await assertLease();
       const result = await sendReportDocument(
         {
           to: recipient.phone_e164_consented,
@@ -338,7 +420,12 @@ export class SchedulerService {
           bodyParameters: this.whatsappBodyParameters(snapshot),
         },
         this.whatsappConfig()
-      );
+      ).catch(() => ({
+        status: 'uncertain' as const,
+        waMessageId: null,
+        errorMessage: 'PROVIDER_RESPONSE_UNKNOWN',
+        errorCode: 'PROVIDER_RESPONSE_UNKNOWN',
+      }));
 
       const status =
         result.status === 'submitted'
@@ -347,45 +434,40 @@ export class SchedulerService {
           ? 'uncertain'
           : 'failed';
 
-      await pool.query(
-        `UPDATE report_deliveries
-         SET status = $1, wa_message_id = $2, last_error = $3,
-             sent_at = CASE WHEN $1 = 'submitted' THEN now() ELSE sent_at END,
-             updated_at = now()
-         WHERE id = $4`,
-        [status, result.waMessageId || null, result.errorMessage || null, deliveryId]
-      );
-
-      await pool.query(
-        `UPDATE report_delivery_attempts
-         SET status = $1, wa_message_id = $2, error_code = $3, finished_at = now()
-         WHERE id = $4`,
-        [
-          result.status === 'submitted'
-            ? 'submitted'
-            : result.status === 'uncertain'
-            ? 'uncertain'
-            : 'failed',
-          result.waMessageId || null,
-          result.errorCode || result.errorMessage || null,
-          attemptRes.rows[0].id,
-        ]
-      );
+      await withTransaction(async (client) => {
+        await client.query(
+          `UPDATE report_deliveries
+           SET status = $1, wa_message_id = $2, last_error = $3,
+               sent_at = CASE WHEN $1 = 'submitted' THEN now() ELSE sent_at END,
+               updated_at = now()
+           WHERE id = $4 AND status = 'pending'`,
+          [status, result.waMessageId || null, result.errorMessage || null, deliveryId]
+        );
+        await client.query(
+          `UPDATE report_delivery_attempts
+           SET status = $1, wa_message_id = $2, error_code = $3, finished_at = now()
+           WHERE id = $4 AND status = 'started'`,
+          [status, result.waMessageId || null,
+            result.errorCode || result.errorMessage || null, attemptId]
+        );
+      });
     }
 
+    await assertLease();
     await pool.query(
       `UPDATE report_runs rr
        SET status = CASE
          WHEN NOT EXISTS (
            SELECT 1 FROM report_deliveries rd
            WHERE rd.run_id = rr.id
-             AND rd.status IN ('pending','submitted','sent','delivered','read')
+             AND rd.status IN ('pending','submitted','sent','delivered','read','uncertain')
          ) THEN 'failed'
          ELSE 'generated'
        END,
+       processing_token = NULL, processing_lease_until = NULL,
        updated_at = now()
-       WHERE rr.id = $1 AND rr.organization_id = $2`,
-      [runId, sched.organization_id]
+       WHERE rr.id = $1 AND rr.organization_id = $2 AND rr.processing_token = $3`,
+      [runId, sched.organization_id, token]
     );
   }
 
