@@ -52,6 +52,11 @@ export interface ReportSummarySnapshot {
   };
 }
 
+function reportOrganizationName(snapshot: ReportSummarySnapshot): string {
+  // Keep the stored snapshot untouched; only the presentation omits the seed suffix.
+  return snapshot.isDemo ? snapshot.organizationName.replace(/\s+Demo\b/gi, '').trim() : snapshot.organizationName;
+}
+
 export function formatReportWhatsAppCaption(snapshot: ReportSummarySnapshot): string {
   const { metrics } = snapshot;
   const openIssues = snapshot.exceptions.slice(0, 2).map((item) =>
@@ -61,7 +66,7 @@ export function formatReportWhatsAppCaption(snapshot: ReportSummarySnapshot): st
     `• ${item.referenceNo}: ${item.title.replace(/[\r\n*]/g, ' ').slice(0, 80)}`
   );
   const lines = [
-    `*LAPORAN ARMADA ${snapshot.organizationName.toUpperCase()}*`,
+    `*LAPORAN ARMADA ${reportOrganizationName(snapshot).toUpperCase()}*`,
     snapshot.isDemo ? '*SIMULASI*' : '',
     `*Periode:* ${snapshot.localDate} (${snapshot.timezone})`,
     '',
@@ -85,6 +90,7 @@ export function formatReportWhatsAppCaption(snapshot: ReportSummarySnapshot): st
 }
 
 export function renderReportHtml(data: ReportSummarySnapshot): string {
+  const organizationName = reportOrganizationName(data);
   const demoBadge = data.isDemo
     ? '<span style="background:#fee2e2;color:#991b1b;padding:4px 8px;border-radius:4px;font-size:12px;font-weight:bold;">DATA SIMULASI</span>'
     : '';
@@ -119,7 +125,7 @@ export function renderReportHtml(data: ReportSummarySnapshot): string {
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Laporan Operasi Armada - ${data.organizationName}</title>
+  <title>Laporan Operasi Armada - ${organizationName}</title>
   <style>
     @page {
       size: A4;
@@ -235,7 +241,7 @@ export function renderReportHtml(data: ReportSummarySnapshot): string {
 <body>
   <div class="header">
     <div>
-      <h1>${data.organizationName} — Laporan Operasi Armada</h1>
+      <h1>${organizationName} — Laporan Operasi Armada</h1>
       <div class="meta">
         Periode: ${data.localDate} (00:00 - 23:59 ${data.timezone}) &bull; Dibuat pada ${new Date(data.generatedAt).toLocaleString('id-ID', { timeZone: data.timezone })}
       </div>
@@ -348,6 +354,6 @@ export async function renderReportPdf(html: string): Promise<Buffer> {
 
 export function formatWhatsAppMessage(data: ReportSummarySnapshot): string {
   const attentionCount = data.metrics.openIncidents + data.metrics.jobsOverdue + data.metrics.jobsFailed;
-  return `Yth. Tim Operasional ${data.organizationName}, laporan armada untuk ${data.localDate} (${data.timezone}) telah tersedia. Tugas selesai ${data.metrics.jobsCompleted}, tugas baru ${data.metrics.jobsCreated}, tugas perlu perhatian ${attentionCount}, kendaraan beroperasi ${data.metrics.activeVehicles}/${data.metrics.registeredVehicles}, jarak GPS terekam ${data.metrics.recordedDistanceKm.toFixed(1)} km. Rincian dan catatan kelengkapan data terlampir pada PDF. Laporan dibuat ${new Date(data.generatedAt).toLocaleTimeString('id-ID', { timeZone: data.timezone })}. — FleetOps`;
+  return `Yth. Tim Operasional ${reportOrganizationName(data)}, laporan armada untuk ${data.localDate} (${data.timezone}) telah tersedia. Tugas selesai ${data.metrics.jobsCompleted}, tugas baru ${data.metrics.jobsCreated}, tugas perlu perhatian ${attentionCount}, kendaraan beroperasi ${data.metrics.activeVehicles}/${data.metrics.registeredVehicles}, jarak GPS terekam ${data.metrics.recordedDistanceKm.toFixed(1)} km. Rincian dan catatan kelengkapan data terlampir pada PDF. Laporan dibuat ${new Date(data.generatedAt).toLocaleTimeString('id-ID', { timeZone: data.timezone })}. — FleetOps`;
 }
 
