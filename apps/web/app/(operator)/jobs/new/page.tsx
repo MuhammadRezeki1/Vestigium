@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { apiFetch } from '@/lib/api-client';
+import { notifyMapChanged } from '@/lib/map-refresh';
 import { CreateCustomerSchema, UpdateCustomerSchema, CreateJobSchema } from '@fleetops/contracts';
 import { useToast } from '@/components/ui/notification';
 import { useConfirm } from '@/components/ui/confirm-dialog';
@@ -429,6 +430,7 @@ export default function NewJobPage() {
         method: 'POST',
         body: JSON.stringify(checked.data),
       });
+      notifyMapChanged();
 
       const newJobId = createdRes?.data?.id || createdRes?.id;
 
@@ -442,6 +444,7 @@ export default function NewJobPage() {
               vehicleId: assignedVehicleId,
             }),
           });
+          notifyMapChanged();
           toastSuccess(`Penugasan ${payload.referenceNo} berhasil dibuat & dialokasikan ke Driver!`);
         } catch (assignErr: any) {
           console.error('Assignment error:', assignErr);

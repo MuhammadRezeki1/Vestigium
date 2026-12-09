@@ -11,6 +11,7 @@ import { RefreshCw, Navigation, AlertTriangle, Clock, LocateFixed, Layers, Truck
 import { useToast } from '@/components/ui/notification';
 import { escapeHtml } from '@/lib/security/escape-html';
 import { stopColor } from './stop-colors';
+import { MAP_REFRESH_EVENT, MAP_REFRESH_KEY } from '@/lib/map-refresh';
 
 interface MapStop {
   id: string;
@@ -67,6 +68,14 @@ const VEHICLE_COLORS = {
   incident: '#ef4444', // Red
 };
 
+const ROUTE_COLORS = ['#0ea5e9', '#a855f7', '#e11d48', '#16a34a', '#ea580c', '#0891b2'];
+
+function routeColor(jobId: string) {
+  let hash = 0;
+  for (const char of jobId) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return ROUTE_COLORS[hash % ROUTE_COLORS.length];
+}
+
 export function FleetMap() {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<maplibregl.Map | null>(null);
@@ -88,12 +97,15 @@ export function FleetMap() {
   const selectedVehicleRef = useRef<VehicleMapData | null>(null);
   const staleThresholdRef = useRef(120);
   const fetchVehiclesRef = useRef<() => Promise<void>>(async () => {});
+  const fetchVersionRef = useRef(0);
+  const hasInitialFitRef = useRef(false);
 
   vehiclesRef.current = vehicles;
   stopsRef.current = stops;
   selectedVehicleRef.current = selectedVehicle;
 
   const fetchVehicles = async () => {
+    const version = ++fetchVersionRef.current;
     setIsLoading(true);
     try {
       const [res, nextStops] = await Promise.all([
@@ -101,6 +113,7 @@ export function FleetMap() {
         apiFetch<MapStop[]>('/map/stops'),
       ]);
       const list = res.data || (res as any) || [];
+      if (version !== fetchVersionRef.current) return;
       if (res.meta?.staleThresholdSeconds) {
         staleThresholdRef.current = res.meta.staleThresholdSeconds;
       }
@@ -108,11 +121,12 @@ export function FleetMap() {
       setStops(nextStops);
       stopsRef.current = nextStops;
       setLastRefreshed(new Date().toLocaleTimeString('id-ID'));
-      updateMarkers(list, true, nextStops);
+      updateMarkers(list, !hasInitialFitRef.current, nextStops);
+      if (mapInstanceRef.current?.isStyleLoaded()) hasInitialFitRef.current = true;
     } catch (err) {
       console.error('Failed to fetch fleet map positions:', err);
     } finally {
-      setIsLoading(false);
+      if (version === fetchVersionRef.current) setIsLoading(false);
     }
   };
   fetchVehiclesRef.current = fetchVehicles;
@@ -251,29 +265,38 @@ export function FleetMap() {
         .setLngLat([stop.longitude, stop.latitude]).setPopup(popup).addTo(map));
     });
 
-    // A route belongs to one job. Connect only its located stops in persisted sequence order.
+    // One feature per consecutive pair keeps each job separate and leaves a gap
+    // when a stop has no coordinates. These are straight connections, not roads.
     const byJob = new Map<string, MapStop[]>();
     for (const stop of stopList) {
-      if (!Number.isFinite(stop.latitude) || !Number.isFinite(stop.longitude)) continue;
       byJob.set(stop.jobId, [...(byJob.get(stop.jobId) || []), stop]);
     }
     const routeData: Parameters<maplibregl.GeoJSONSource['setData']>[0] = {
       type: 'FeatureCollection',
       features: [...byJob.entries()].flatMap(([jobId, jobStops]) => {
         const ordered = [...jobStops].sort((a, b) => a.sequenceNo - b.sequenceNo);
-        return ordered.length < 2 ? [] : [{
-          type: 'Feature' as const,
-          properties: { jobId, reference: ordered[0].jobReference },
-          geometry: { type: 'LineString' as const, coordinates: ordered.map((stop) => [stop.longitude, stop.latitude]) },
-        }];
+        return ordered.slice(1).flatMap((stop, index) => {
+          const previous = ordered[index];
+          if (![previous.latitude, previous.longitude, stop.latitude, stop.longitude].every(Number.isFinite)) return [];
+          return [{
+            type: 'Feature' as const,
+            properties: { jobId, reference: stop.jobReference, from: previous.sequenceNo, to: stop.sequenceNo, color: routeColor(jobId) },
+            geometry: { type: 'LineString' as const, coordinates: [[previous.longitude, previous.latitude], [stop.longitude, stop.latitude]] },
+          }];
+        });
       }),
     };
     if (map.isStyleLoaded() && !map.getSource('job-routes')) {
       map.addSource('job-routes', { type: 'geojson', data: routeData });
       map.addLayer({
+        id: 'job-route-outline', type: 'line', source: 'job-routes',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#0f172a', 'line-width': 11, 'line-opacity': 0.94 },
+      });
+      map.addLayer({
         id: 'job-route-lines', type: 'line', source: 'job-routes',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#f59e0b', 'line-width': 3, 'line-opacity': 0.8, 'line-dasharray': [2, 1] },
+        paint: { 'line-color': ['get', 'color'], 'line-width': 6, 'line-opacity': 1 },
       });
     } else if (map.isStyleLoaded()) {
       (map.getSource('job-routes') as maplibregl.GeoJSONSource).setData(routeData);
@@ -375,12 +398,30 @@ export function FleetMap() {
     };
   }, []);
 
-  // Polling snapshot tetap menjadi cadangan saat WebSocket tidak tersedia.
+  // A new stop on another device appears within ten seconds. Returning to the
+  // tab and mutations in another tab refresh immediately without moving the map.
   useEffect(() => {
     const interval = setInterval(() => {
-      fetchVehiclesRef.current();
-    }, 20000);
-    return () => clearInterval(interval);
+      if (document.visibilityState === 'visible') fetchVehiclesRef.current();
+    }, 10000);
+    const onFocus = () => fetchVehiclesRef.current();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') fetchVehiclesRef.current();
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === MAP_REFRESH_KEY) fetchVehiclesRef.current();
+    };
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('storage', onStorage);
+    window.addEventListener(MAP_REFRESH_EVENT, onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener(MAP_REFRESH_EVENT, onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
   // Langganan event GPS nyata. Event tidak menggantikan snapshot DB; setelah
@@ -600,7 +641,7 @@ export function FleetMap() {
 
         <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
           <div className="rounded-lg border border-slate-700 bg-slate-800/70 p-2 text-xs text-slate-300">
-          {stops.length} titik pickup/dropoff dari job aktif · {vehicles.filter(v => v.position).length} armada dengan GPS. Garis putus-putus menunjukkan urutan titik per tugas, bukan rute jalan.
+          {stops.length} titik pickup/dropoff dari job aktif · {vehicles.filter(v => v.position).length} armada dengan GPS. Garis berwarna menghubungkan setiap titik berurutan dalam tugas yang sama. Ini garis lurus, bukan rute jalan. Data diperbarui otomatis paling lambat sekitar 10 detik saat halaman aktif.
           </div>
           {stops.map(stop => (
             <button key={stop.id} type="button"

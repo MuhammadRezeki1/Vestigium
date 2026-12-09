@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { apiFetch } from '@/lib/api-client';
+import { notifyMapChanged } from '@/lib/map-refresh';
 import { JobStopInputSchema, UpdateJobStopSchema } from '@fleetops/contracts';
 import {
   ArrowLeft,
@@ -144,6 +145,7 @@ export default function JobDetailPage() {
           vehicleId: selectedVehicleId,
         }),
       });
+      notifyMapChanged();
       toastSuccess('Penugasan pengemudi & armada berhasil dibuat.');
       setSelectedDriverId('');
       setSelectedVehicleId('');
@@ -167,6 +169,7 @@ export default function JobDetailPage() {
         method: 'POST',
         body: JSON.stringify({ reason: cancelReason.trim() }),
       });
+      notifyMapChanged();
       toastSuccess('Assignment dibatalkan dengan alasan tercatat.');
       setCancelReason('');
       await load();
@@ -236,6 +239,8 @@ export default function JobDetailPage() {
         await apiFetch(`/jobs/${id}/stops`, { method: 'POST', body: JSON.stringify(checked.data) });
       }
 
+      notifyMapChanged();
+
       toastSuccess(`Titik ${newStopType.toUpperCase()} #${nextSeq} berhasil ditambahkan ke penugasan!`);
       setShowAddStopModal(false);
       setEditingStopId(null);
@@ -278,6 +283,7 @@ export default function JobDetailPage() {
     if (!await confirm({ message: `Hapus stop #${stop.sequenceNo} (${stop.address})?`, confirmLabel: 'Hapus stop', danger: true })) return;
     try {
       await apiFetch(`/jobs/${id}/stops/${stop.id}`, { method: 'DELETE' });
+      notifyMapChanged();
       toastSuccess('Titik dihapus dan urutan rute diperbarui.');
       setActiveStopIndex(0);
       await load();
