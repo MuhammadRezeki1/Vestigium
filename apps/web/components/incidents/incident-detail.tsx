@@ -120,8 +120,8 @@ export function IncidentDetailView({ id, operator }: { id: string; operator: boo
           <label htmlFor="incident-note" className="text-xs text-slate-400">Catatan tindakan {incident.status !== 'open' && '(wajib untuk penyelesaian)'}</label>
           <Input id="incident-note" value={note} maxLength={500} onChange={event => setNote(event.target.value)} placeholder="Tuliskan penanganan insiden" className="border-slate-700 bg-slate-800" />
           <div className="flex flex-wrap gap-2">
-            {incident.status === 'open' && <Button type="button" disabled={busy} onClick={() => changeStatus('acknowledge')}>Terima insiden</Button>}
-            <Button type="button" disabled={busy || !note.trim()} onClick={() => changeStatus('resolve')} className="bg-emerald-600 hover:bg-emerald-500">Selesaikan insiden</Button>
+            {incident.status === 'open' && <Button type="button" data-confirm-action="" disabled={busy} onClick={() => changeStatus('acknowledge')}>Terima insiden</Button>}
+            <Button type="button" data-confirm-action="" disabled={busy || !note.trim()} onClick={() => changeStatus('resolve')} className="bg-emerald-600 hover:bg-emerald-500">Selesaikan insiden</Button>
           </div>
         </>}
       </CardContent></Card>}

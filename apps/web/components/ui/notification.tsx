@@ -120,6 +120,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => removeNotification(notification.id)}
                   className="text-slate-400 hover:text-slate-200 p-1 -mr-1 rounded-md hover:bg-slate-800/60 transition-colors"
                   aria-label="Tutup notifikasi"

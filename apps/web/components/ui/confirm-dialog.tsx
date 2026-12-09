@@ -57,8 +57,9 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
       if (replayingClickRef.current || !event.isTrusted || pendingRef.current) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
-      const button = target.closest<HTMLElement>('button, [data-confirm-action]');
+      const button = target.closest<HTMLElement>('[data-confirm-action], button[type="submit"]');
       if (!button || button.closest('[data-confirm-dialog], [data-confirm-skip]') || button.matches(':disabled, [aria-disabled="true"]')) return;
+      if (button instanceof HTMLButtonElement && button.type === 'submit' && button.form && !button.form.checkValidity()) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       pendingButtonRef.current = button;

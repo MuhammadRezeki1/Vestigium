@@ -651,6 +651,7 @@ export default function DriverMyJobsPage() {
                   {assignment?.status === 'assigned' && (
                     <Button
                       size="sm"
+                      data-confirm-action=""
                       onClick={() => handleAccept(assignment.id)}
                       className="h-9 min-w-[140px] flex-1 bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-500"
                     >
@@ -661,6 +662,7 @@ export default function DriverMyJobsPage() {
                   {assignment?.status === 'accepted' && (
                     <Button
                       size="sm"
+                      data-confirm-action=""
                       onClick={() => handleStartTrip(assignment.id)}
                       className="h-9 min-w-[160px] flex-1 bg-amber-500 text-xs font-bold text-slate-950 shadow-lg shadow-amber-500/20 hover:bg-amber-400"
                     >

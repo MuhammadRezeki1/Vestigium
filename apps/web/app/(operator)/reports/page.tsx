@@ -318,6 +318,7 @@ export default function OperatorReportsPage() {
                       <Button
                         size="sm"
                         variant="outline"
+                        data-confirm-action=""
                         onClick={() => handleTestRun(s.id)}
                         disabled={isExecutingTest || !selectedRecipient[s.id]}
                         className="h-7 text-xs border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-semibold"

@@ -499,6 +499,7 @@ export default function NewJobPage() {
           </Button>
           <Button
             type="button"
+            data-confirm-action=""
             onClick={handleSubmit}
             disabled={isSubmitting}
             className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-lg shadow-amber-500/20"
@@ -583,7 +584,7 @@ export default function NewJobPage() {
                       <p className="text-[11px] text-slate-400">{isGeocodingCustomer ? 'Mencari titik alamat...' : newCustomerLocation
                         ? `Perkiraan titik ${newCustomerLocation.lat.toFixed(5)}, ${newCustomerLocation.lng.toFixed(5)}. Periksa atau koreksi di peta.`
                         : 'Setelah alamat diisi, titik pickup #1 dicari otomatis. Jika tidak ditemukan, pilih Lokasi Pelanggan di peta.'}</p>
-                      <Button type="button" size="sm" disabled={isCreatingCustomer || isGeocodingCustomer} onClick={createCustomer}>Simpan pelanggan dan titik pickup</Button>
+                      <Button type="button" data-confirm-action="" size="sm" disabled={isCreatingCustomer || isGeocodingCustomer} onClick={createCustomer}>Simpan pelanggan dan titik pickup</Button>
                     </div>
                   )}
                   {customerId && customerId !== '__new' && (() => {
@@ -600,7 +601,7 @@ export default function NewJobPage() {
                         <p className="text-[11px] text-slate-400">{editCustomerLocation
                           ? `Titik ${editCustomerLocation.lat.toFixed(5)}, ${editCustomerLocation.lng.toFixed(5)}; periksa di peta.`
                           : 'Alamat belum memiliki titik. Ketik alamat lengkap atau pilih Lokasi Pelanggan di peta.'}</p>
-                        <div className="flex gap-2"><Button type="button" size="sm" disabled={isSavingCustomer || isGeocodingCustomer} onClick={saveCustomer}>Simpan perubahan</Button>
+                        <div className="flex gap-2"><Button type="button" data-confirm-action="" size="sm" disabled={isSavingCustomer || isGeocodingCustomer} onClick={saveCustomer}>Simpan perubahan</Button>
                           <Button type="button" size="sm" variant="outline" onClick={() => setEditingCustomerId(null)}>Batal</Button></div>
                       </> : <>
                         <p className="text-[11px] text-slate-300">{customer.address || 'Alamat belum diisi'}</p>

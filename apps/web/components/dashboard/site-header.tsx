@@ -78,6 +78,7 @@ export function SiteHeader({
         <Button
           size="sm"
           variant="outline"
+          data-confirm-action=""
           onClick={handleLogout}
           className="border-slate-700 bg-slate-800/80 hover:bg-rose-950/40 hover:border-rose-700 text-slate-300 hover:text-rose-300 h-8 px-3 text-xs transition-colors"
           title="Keluar"

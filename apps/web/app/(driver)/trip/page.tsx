@@ -612,8 +612,8 @@ function DriverTripPageContent() {
                 <div className="mt-3 space-y-2">{jobStops.map((stop, idx) => <button type="button" key={stop.id || idx} onClick={() => setActiveStopIndex(idx)} className="flex min-h-11 w-full items-center gap-3 rounded-xl bg-[#172238] px-3 text-left text-xs"><span className={stop.status === 'completed' ? 'text-emerald-400' : 'text-slate-400'}>{stop.status === 'completed' ? '✓' : `#${idx + 1}`}</span><span className="truncate text-slate-200">{stop.address}</span><span className="ml-auto text-slate-400">{stop.status === 'completed' ? 'Selesai' : stop.stopType === 'pickup' ? 'Pickup' : 'Drop-off'}</span></button>)}</div>
               </div>}
               <div className="sticky bottom-0 border-t border-slate-700 bg-[#111A2D] p-3">
-                {currentStop.status === 'pending' && <Button onClick={() => handleArrive(currentStop)} className="h-12 w-full bg-sky-500 text-slate-950 hover:bg-sky-400 font-semibold">Saya Tiba di Lokasi</Button>}
-                {currentStop.status === 'failed' && <Button onClick={() => handleArrive(currentStop)} className="h-12 w-full bg-sky-500 text-slate-950 hover:bg-sky-400 font-semibold">Coba Lagi · Saya Tiba</Button>}
+                {currentStop.status === 'pending' && <Button data-confirm-action="" onClick={() => handleArrive(currentStop)} className="h-12 w-full bg-sky-500 text-slate-950 hover:bg-sky-400 font-semibold">Saya Tiba di Lokasi</Button>}
+                {currentStop.status === 'failed' && <Button data-confirm-action="" onClick={() => handleArrive(currentStop)} className="h-12 w-full bg-sky-500 text-slate-950 hover:bg-sky-400 font-semibold">Coba Lagi · Saya Tiba</Button>}
                 {currentStop.status === 'arrived' && <div className="flex gap-2"><Button onClick={() => setCompletingStop(currentStop)} className="h-12 flex-1 bg-emerald-600 hover:bg-emerald-500">Selesaikan Stop</Button><Button variant="outline" onClick={() => setFailingStop(currentStop)} className="h-12 border-slate-600">Kendala</Button></div>}
                 {['completed', 'failed'].includes(currentStop.status) && <p className="py-3 text-center text-sm text-slate-300">Stop ini sudah {currentStop.status === 'completed' ? 'selesai' : 'dilaporkan'}.</p>}
               </div>
@@ -632,7 +632,7 @@ function DriverTripPageContent() {
           <h1 className="mt-4 text-xl font-bold leading-tight">Tujuan Berikutnya</h1><h2 className="mt-2 text-lg font-semibold text-slate-100">{currentStop.address}</h2>
           <p className="mt-2 text-sm text-slate-400">{currentDistance === null ? 'Jarak menunggu GPS' : `${currentDistance >= 1000 ? `${(currentDistance / 1000).toFixed(1)} km` : `${currentDistance} m`} dari posisi GPS`} · ETA {etaText}</p>
           <div className="mt-5 rounded-xl bg-[#172238] p-4"><p className="text-xs font-medium text-slate-400">Muatan</p><p className="mt-1 text-sm text-white">{currentStop.itemsDescription || 'Tidak ada detail muatan dari operator'}</p></div>
-          <div className="mt-5 grid grid-cols-2 gap-2"><a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${currentStop.latitude},${currentStop.longitude}`)}`} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center rounded-xl border border-slate-600 text-sm font-medium hover:bg-slate-800">Buka Navigasi</a>{['pending', 'failed'].includes(currentStop.status) ? <Button onClick={() => handleArrive(currentStop)} className="h-11 bg-sky-500 text-slate-950 hover:bg-sky-400">{currentStop.status === 'failed' ? 'Coba Lagi · Tiba' : 'Saya Tiba di Lokasi'}</Button> : currentStop.status === 'arrived' ? <Button onClick={() => setCompletingStop(currentStop)} className="h-11 bg-emerald-600 hover:bg-emerald-500">Selesaikan Stop</Button> : <div className="flex items-center justify-center text-sm text-emerald-400">Stop selesai</div>}</div>
+          <div className="mt-5 grid grid-cols-2 gap-2"><a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${currentStop.latitude},${currentStop.longitude}`)}`} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center rounded-xl border border-slate-600 text-sm font-medium hover:bg-slate-800">Buka Navigasi</a>{['pending', 'failed'].includes(currentStop.status) ? <Button data-confirm-action="" onClick={() => handleArrive(currentStop)} className="h-11 bg-sky-500 text-slate-950 hover:bg-sky-400">{currentStop.status === 'failed' ? 'Coba Lagi · Tiba' : 'Saya Tiba di Lokasi'}</Button> : currentStop.status === 'arrived' ? <Button onClick={() => setCompletingStop(currentStop)} className="h-11 bg-emerald-600 hover:bg-emerald-500">Selesaikan Stop</Button> : <div className="flex items-center justify-center text-sm text-emerald-400">Stop selesai</div>}</div>
           {currentStop.status === 'arrived' && <Button variant="outline" onClick={() => setFailingStop(currentStop)} className="mt-2 min-h-11 w-full border-slate-700 text-slate-300">Laporkan stop terkendala</Button>}
         </aside> : <aside className="hidden lg:block lg:col-span-4 rounded-2xl border border-emerald-900/70 bg-[#111A2D] p-5 text-center"><CheckCircle2 className="mx-auto h-8 w-8 text-emerald-400"/><h2 className="mt-3 font-semibold">Semua stop selesai</h2><p className="mt-1 text-sm text-slate-400">Periksa ringkasan sebelum mengakhiri perjalanan.</p></aside>}
       </div>
@@ -847,6 +847,7 @@ function DriverTripPageContent() {
                       {isPending && (
                         <Button
                           size="sm"
+                          data-confirm-action=""
                           onClick={(e) => {
                             e.stopPropagation();
                             handleArrive(stop.id);
@@ -1005,7 +1006,7 @@ function DriverTripPageContent() {
       {pendingArrivalStop && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="arrival-title">
         <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-[#111A2D] p-5 shadow-2xl">
           <div className="flex items-start gap-3"><div className="rounded-xl bg-sky-500/15 p-2 text-sky-300"><MapPin className="h-5 w-5"/></div><div><h2 id="arrival-title" className="font-semibold">Konfirmasi tiba di lokasi</h2><p className="mt-1 text-sm text-slate-300">GPS menunjukkan Anda sekitar {arrivalDistance} m dari {pendingArrivalStop.address}. Catat kedatangan sekarang?</p></div></div>
-          <div className="mt-5 flex gap-2"><Button variant="outline" onClick={() => setPendingArrivalStop(null)} className="min-h-11 flex-1 border-slate-600">Periksa lagi</Button><Button onClick={confirmArrival} className="min-h-11 flex-1 bg-sky-500 text-slate-950 hover:bg-sky-400">Konfirmasi tiba</Button></div>
+          <div className="mt-5 flex gap-2"><Button variant="outline" onClick={() => setPendingArrivalStop(null)} className="min-h-11 flex-1 border-slate-600">Periksa lagi</Button><Button data-confirm-action="" onClick={confirmArrival} className="min-h-11 flex-1 bg-sky-500 text-slate-950 hover:bg-sky-400">Konfirmasi tiba</Button></div>
         </div>
       </div>}
 
@@ -1222,7 +1223,7 @@ function DriverTripPageContent() {
               <Button type="button" variant="outline" size="sm" onClick={() => setEndTripModal(false)} className="border-slate-700 text-slate-300 text-xs">
                 Batal
               </Button>
-              <Button type="button" variant="destructive" size="sm" disabled={isSubmitting} onClick={handleEndTripSubmit} className="font-bold text-xs">
+              <Button type="button" data-confirm-action="" variant="destructive" size="sm" disabled={isSubmitting} onClick={handleEndTripSubmit} className="font-bold text-xs">
                 {isSubmitting ? 'Memproses...' : 'Konfirmasi Akhiri'}
               </Button>
             </div>

@@ -295,6 +295,7 @@ export default function DriverJobDetailPage() {
                 {s.status === 'pending' && (
                   <Button
                     size="lg"
+                    data-confirm-action=""
                     onClick={() => handleArrive(s.id)}
                     className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs h-10 px-5 shadow-md shadow-amber-500/20"
                   >
@@ -326,6 +327,7 @@ export default function DriverJobDetailPage() {
                   <Button
                     size="sm"
                     variant="outline"
+                    data-confirm-action=""
                     onClick={() => handleArrive(s.id)}
                     className="text-xs border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200"
                   >

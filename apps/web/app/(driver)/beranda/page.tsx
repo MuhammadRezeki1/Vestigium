@@ -367,6 +367,7 @@ export default function DriverHomePage() {
                     {(isAssigned || isAccepted) && (
                       <Button
                         type="button"
+                        data-confirm-action=""
                         size="sm"
                         disabled={busy}
                         onClick={() => (isAssigned ? handleAccept(assignment.id) : handleStartTrip(assignment.id))}

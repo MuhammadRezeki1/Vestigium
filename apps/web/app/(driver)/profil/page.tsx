@@ -254,6 +254,7 @@ export default function DriverProfilePage() {
                 </Link>
                 <Button
                   type="button"
+                  data-confirm-action=""
                   size="sm"
                   variant="destructive"
                   disabled={isLoggingOut}

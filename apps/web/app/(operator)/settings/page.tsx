@@ -78,11 +78,11 @@ export default function SettingsPage() {
               <td className="p-4">{member.userEmail}</td>
               <td className="min-w-64 p-4">{editingId === member.id ? <div className="flex items-center gap-2">
                 <input type="tel" aria-label={`Nomor WhatsApp ${member.userName}`} value={phoneDraft} onChange={(event) => setPhoneDraft(event.target.value)} placeholder="081266104300" className="min-w-0 flex-1 rounded-lg border border-slate-600 bg-slate-800 px-2 py-1.5" />
-                <button type="button" disabled={busy} onClick={() => void savePhone(member)} className="text-amber-300 disabled:opacity-50">Simpan</button>
+                <button type="button" data-confirm-action="" disabled={busy} onClick={() => void savePhone(member)} className="text-amber-300 disabled:opacity-50">Simpan</button>
                 <button type="button" onClick={() => setEditingId(null)} className="text-slate-400">Batal</button>
               </div> : <div className="flex items-center gap-2"><span>{member.userPhone || '—'}</span>{admin && <button type="button" onClick={() => { setEditingId(member.id); setPhoneDraft(member.userPhone || ''); }} className="text-amber-300 hover:underline">Edit</button>}</div>}</td>
               <td className="p-4 capitalize">{member.roleCode}</td><td className="p-4 capitalize">{member.status}</td>
-              <td className="p-4">{admin && <button type="button" disabled={busy || !member.userPhone} onClick={() => void recordConsent(member)} className="rounded-lg border border-slate-600 px-3 py-1.5 text-amber-300 hover:bg-slate-800 disabled:opacity-50">Catat izin</button>}</td>
+              <td className="p-4">{admin && <button type="button" data-confirm-action="" disabled={busy || !member.userPhone} onClick={() => void recordConsent(member)} className="rounded-lg border border-slate-600 px-3 py-1.5 text-amber-300 hover:bg-slate-800 disabled:opacity-50">Catat izin</button>}</td>
             </tr>)}
         </tbody>
       </table>

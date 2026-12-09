@@ -234,6 +234,7 @@ export function DriverSidebar({
 
             <button
               type="button"
+              data-confirm-action=""
               onClick={onLogout}
               disabled={isLoggingOut}
               aria-label="Keluar dari akun"

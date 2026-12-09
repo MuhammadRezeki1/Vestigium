@@ -445,6 +445,7 @@ export default function JobDetailPage() {
                           size="sm"
                           variant="destructive"
                           disabled={isAssignmentBusy}
+                          data-confirm-action=""
                           onClick={handleCancelAssignment}
                           className="h-8 text-xs w-full"
                         >
@@ -490,6 +491,7 @@ export default function JobDetailPage() {
                     <Button
                       size="sm"
                       disabled={isAssignmentBusy}
+                      data-confirm-action=""
                       onClick={handleAssign}
                       className="h-8 text-xs w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold"
                     >
