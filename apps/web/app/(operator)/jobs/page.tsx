@@ -33,6 +33,7 @@ export default function OperatorJobsPage() {
   const [statusFilter, setStatusFilter] = useState('all');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [canManage, setCanManage] = useState(false);
 
   const loadJobs = async () => {
     setIsLoading(true);
@@ -50,6 +51,9 @@ export default function OperatorJobsPage() {
 
   useEffect(() => {
     loadJobs();
+    apiFetch<{ activeMembership: { roleCode: string } }>('/me')
+      .then((profile) => setCanManage(['admin', 'operator'].includes(profile.activeMembership.roleCode)))
+      .catch(() => setCanManage(false));
   }, []);
 
   // Filtered jobs
@@ -96,13 +100,13 @@ export default function OperatorJobsPage() {
           </p>
         </div>
 
-        <Link href="/jobs/new">
+        {canManage && <Link href="/jobs/new">
           <Button
             className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs h-9 shadow-lg shadow-amber-500/20"
           >
             <Plus className="w-4 h-4 mr-1.5" /> Buat Tugas Baru
           </Button>
-        </Link>
+        </Link>}
       </div>
 
       {/* Filter and Search Bar */}

@@ -62,6 +62,8 @@ Peta menggunakan provider tile yang izinnya sesuai; tampilkan atribusi dan batas
 
 ## Token desain dan aksesibilitas
 
+Implementasi ringkasan memakai grafik area tujuh hari dari event job dibuat, job selesai, dan insiden dilaporkan dalam tanggal lokal organisasi. Hari kosong bernilai nol. Snapshot diperbarui setiap 20 detik selama halaman terbuka, dengan waktu pembaruan dan timezone terlihat. Animasi Recharts mengikuti preferensi reduced motion. Garis peta armada menghubungkan stop berkoordinat per job menurut `sequenceNo` sebagai garis lurus, bukan rute jalan. Detail job memakai dua tab, rincian dan peta lebar penuh; Viewer hanya membaca. Halaman laporan Viewer hanya menampilkan riwayat dan PDF.
+
 Gunakan token CSS shadcn, kontras teks minimal WCAG yang relevan, fokus keyboard terlihat. Status tidak disampaikan lewat warna saja: teks “Aktif 2 menit lalu”, “Stale 18 menit”, “Belum ada GPS”, beserta ikon. Tabel menggunakan column hide/scroll yang sadar prioritas pada tablet; caption/heading, `aria-live` terbatas untuk notifikasi penting. Dialog edit jadwal menunjukkan `nextRunAt` dalam zona jadwal dan zona browser bila berbeda.
 
 ## Instalasi template dan lisensi

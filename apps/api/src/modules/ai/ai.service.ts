@@ -107,7 +107,15 @@ export class AiService {
       : { model: connection.model, max_tokens: 700, messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }] };
     try {
       const response = await fetch(ENDPOINTS[connection.provider], { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(25000) });
-      if (!response.ok) throw new BadGatewayException({ code: 'AI_PROVIDER_ERROR', message: `Provider returned HTTP ${response.status}` });
+      if (!response.ok) {
+        // Never return the provider response: some providers echo request details.
+        const message = response.status === 401
+          ? `${connection.provider} menolak API key (HTTP 401). Buat key API dari akun provider yang dipilih, simpan ulang, lalu uji koneksi.`
+          : response.status === 402
+            ? `${connection.provider} menolak permintaan karena saldo API tidak cukup (HTTP 402).`
+            : `Provider returned HTTP ${response.status}`;
+        throw new BadGatewayException({ code: 'AI_PROVIDER_ERROR', message });
+      }
       const data = await response.json() as any;
       const answer = anthropic ? data?.content?.find((part: any) => part.type === 'text')?.text : data?.choices?.[0]?.message?.content;
       if (typeof answer !== 'string' || !answer.trim()) throw new BadGatewayException('Provider returned no text');

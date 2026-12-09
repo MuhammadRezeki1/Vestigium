@@ -70,6 +70,8 @@ export default function JobDetailPage() {
   const [selectedVehicleId, setSelectedVehicleId] = useState('');
   const [cancelReason, setCancelReason] = useState('');
   const [isAssignmentBusy, setIsAssignmentBusy] = useState(false);
+  const [canManage, setCanManage] = useState(false);
+  const [activeSection, setActiveSection] = useState<'details' | 'route'>('details');
 
   // Active stop selected on map
   const [activeStopIndex, setActiveStopIndex] = useState<number>(0);
@@ -112,8 +114,11 @@ export default function JobDetailPage() {
     if (!id) return;
     load();
 
-    Promise.all([apiFetch('/memberships'), apiFetch('/vehicles')])
-      .then(([memberRes, vehicleRes]: any[]) => {
+    apiFetch<{ activeMembership: { roleCode: string } }>('/me').then(async (profile) => {
+      const permitted = ['admin', 'operator'].includes(profile.activeMembership.roleCode);
+      setCanManage(permitted);
+      if (!permitted) return;
+      const [memberRes, vehicleRes]: any[] = await Promise.all([apiFetch('/memberships'), apiFetch('/vehicles')]);
         const memberList = Array.isArray(memberRes?.data) ? memberRes.data : [];
         const vehicleList = Array.isArray(vehicleRes?.data) ? vehicleRes.data : [];
         setDrivers(
@@ -304,10 +309,10 @@ export default function JobDetailPage() {
     );
   }
 
-  const isJobEditable = job.status === 'draft' || job.status === 'scheduled';
+  const isJobEditable = canManage && (job.status === 'draft' || job.status === 'scheduled');
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-12">
+    <div className="space-y-6 max-w-[1500px] mx-auto pb-12">
       {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
         <div className="flex items-center space-x-3">
@@ -357,9 +362,13 @@ export default function JobDetailPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <nav aria-label="Bagian detail tugas" className="flex gap-2 border-b border-slate-800 pb-3">
+        <Button type="button" variant={activeSection === 'details' ? 'default' : 'outline'} onClick={() => setActiveSection('details')}>Rincian & titik</Button>
+        <Button type="button" variant={activeSection === 'route' ? 'default' : 'outline'} onClick={() => setActiveSection('route')}>Peta rute</Button>
+      </nav>
+      {activeSection === 'details' ? <div className="grid grid-cols-1 gap-6">
         {/* Left Column: Job Info & Stops Timeline */}
-        <div className="lg:col-span-6 space-y-6">
+        <div className="space-y-6">
           <Card className="border-slate-800 bg-slate-900/90 backdrop-blur-md">
             <CardHeader className="border-b border-slate-800 pb-3">
               <CardTitle className="text-base font-bold text-slate-100 flex items-center justify-between">
@@ -415,7 +424,7 @@ export default function JobDetailPage() {
                       </div>
                     </div>
 
-                    {['assigned', 'accepted'].includes(job.assignment.status) && (
+                    {canManage && ['assigned', 'accepted'].includes(job.assignment.status) && (
                       <div className="pt-2 border-t border-slate-800 space-y-2">
                         <label className="block text-[11px] text-slate-300 font-medium">
                           Batalkan assignment sebelum reassign (alasan wajib)
@@ -444,7 +453,7 @@ export default function JobDetailPage() {
                       </p>
                     )}
                   </div>
-                ) : ['draft', 'scheduled'].includes(job.status) ? (
+                ) : isJobEditable ? (
                   <div className="space-y-2">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <select
@@ -605,8 +614,9 @@ export default function JobDetailPage() {
           </Card>
         </div>
 
-        {/* Right Column: Interactive Map */}
-        <div className="lg:col-span-6 space-y-4">
+      </div> : <div className="space-y-4">
+        {/* Route map gets the full content width. */}
+        <div className="space-y-4">
           <Card className="border-slate-800 bg-slate-900/90 backdrop-blur-md">
             <CardHeader className="pb-3 border-b border-slate-800/80">
               <CardTitle className="text-sm font-semibold text-slate-200 flex items-center justify-between">
@@ -627,14 +637,15 @@ export default function JobDetailPage() {
                 onSelectActiveIndex={setActiveStopIndex}
                 onAddNewStop={isJobEditable ? handleQuickAddFromMap : undefined}
                 readOnly={!isJobEditable}
+                expanded
               />
             </CardContent>
           </Card>
         </div>
-      </div>
+      </div>}
 
       {/* Modal Add Stop to Existing Job */}
-      {showAddStopModal && (
+      {isJobEditable && showAddStopModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in-0 duration-200">
           <div className="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4 text-slate-100">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">

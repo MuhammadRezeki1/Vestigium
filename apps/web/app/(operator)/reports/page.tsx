@@ -32,6 +32,7 @@ export default function OperatorReportsPage() {
   const [reconcilingRunId, setReconcilingRunId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
+  const [canManage, setCanManage] = useState(false);
   const [selectedRecipient, setSelectedRecipient] = useState<Record<string, string>>({});
   const [form, setForm] = useState({
     name: 'Laporan Harian',
@@ -41,13 +42,13 @@ export default function OperatorReportsPage() {
     recipientMembershipIds: [] as string[],
   });
 
-  const loadData = async () => {
+  const loadData = async (manage = canManage) => {
     setIsLoading(true);
     try {
       const [schedRes, runsRes, memberRes] = await Promise.all([
-        apiFetch('/report-schedules'),
+        manage ? apiFetch('/report-schedules') : Promise.resolve([]),
         apiFetch('/report-runs'),
-        apiFetch('/memberships'),
+        manage ? apiFetch('/memberships') : Promise.resolve([]),
       ]);
       setSchedules(schedRes?.data || schedRes || []);
       setRuns(runsRes?.data || runsRes || []);
@@ -62,7 +63,11 @@ export default function OperatorReportsPage() {
   };
 
   useEffect(() => {
-    loadData();
+    apiFetch<{ activeMembership: { roleCode: string } }>('/me').then((profile) => {
+      const permitted = ['admin', 'operator'].includes(profile.activeMembership.roleCode);
+      setCanManage(permitted);
+      return loadData(permitted);
+    }).catch((err) => toastError(err.message || 'Gagal memuat akses laporan'));
   }, []);
 
   const handleTestRun = async (scheduleId: string) => {
@@ -154,12 +159,12 @@ export default function OperatorReportsPage() {
           <span>Laporan Operasional Otomatis & Distribusi WhatsApp</span>
         </h1>
         <p className="text-xs text-slate-400 mt-1">
-          Pengaturan jadwal laporan harian armada, snapshot agregasi satu periode, preview dokumen PDF resmi, dan delivery via WhatsApp.
+          {canManage ? 'Pengaturan jadwal laporan harian armada, snapshot agregasi satu periode, dokumen PDF, dan pengiriman WhatsApp.' : 'Baca riwayat laporan dan dokumen PDF organisasi.'}
         </p>
       </div>
 
       {/* Create Schedule */}
-      <Card className="border-slate-800 bg-slate-900/80 backdrop-blur-md">
+      {canManage && <Card className="border-slate-800 bg-slate-900/80 backdrop-blur-md">
         <CardHeader className="border-b border-slate-800 pb-3">
           <CardTitle className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
             <Sparkles className="w-4 h-4 text-amber-400" />
@@ -257,10 +262,10 @@ export default function OperatorReportsPage() {
             </Button>
           </form>
         </CardContent>
-      </Card>
+      </Card>}
 
       {/* Schedules Section */}
-      <Card className="border-slate-800 bg-slate-900/80 backdrop-blur-md overflow-hidden">
+      {canManage && <Card className="border-slate-800 bg-slate-900/80 backdrop-blur-md overflow-hidden">
         <CardHeader className="border-b border-slate-800 pb-3">
           <CardTitle className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
             <Clock className="w-4 h-4 text-amber-400" />
@@ -327,7 +332,7 @@ export default function OperatorReportsPage() {
             </TableBody>
           </Table>
         </CardContent>
-      </Card>
+      </Card>}
 
       {/* Report Runs History */}
       <Card className="border-slate-800 bg-slate-900/80 backdrop-blur-md overflow-hidden">
@@ -394,7 +399,7 @@ export default function OperatorReportsPage() {
                       {new Date(r.created_at).toLocaleString('id-ID')}
                     </TableCell>
                     <TableCell className="text-right">
-                      {(Number(r.submitted_deliveries || 0) + Number(r.sent_deliveries || 0) + Number(r.uncertain_deliveries || 0) > 0) && <button type="button" disabled={reconcilingRunId === r.id} onClick={() => void reconcileRun(r.id)} className="mr-2 rounded border border-slate-600 px-2 py-1 text-xs text-amber-300 disabled:opacity-50">{reconcilingRunId === r.id ? 'Memeriksa...' : 'Perbarui WA'}</button>}
+                      {canManage && (Number(r.submitted_deliveries || 0) + Number(r.sent_deliveries || 0) + Number(r.uncertain_deliveries || 0) > 0) && <button type="button" disabled={reconcilingRunId === r.id} onClick={() => void reconcileRun(r.id)} className="mr-2 rounded border border-slate-600 px-2 py-1 text-xs text-amber-300 disabled:opacity-50">{reconcilingRunId === r.id ? 'Memeriksa...' : 'Perbarui WA'}</button>}
                       <a
                         href={`/api/v1/report-runs/${r.id}/pdf`}
                         target="_blank"

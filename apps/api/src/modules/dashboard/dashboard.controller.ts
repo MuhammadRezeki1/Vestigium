@@ -20,4 +20,10 @@ export class DashboardController {
     const result = await this.dashboardService.summary(req.membership!, { dateFrom, dateTo });
     return { data: result };
   }
+
+  @Get('trend')
+  @Roles(RoleCode.ADMIN, RoleCode.OPERATOR, RoleCode.VIEWER)
+  async trend(@Req() req: FleetOpsRequest) {
+    return { data: await this.dashboardService.trend(req.membership!) };
+  }
 }

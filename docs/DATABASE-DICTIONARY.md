@@ -97,6 +97,7 @@ Validasi pendaftaran kendaraan: `code` 1–50 karakter `[A-Z0-9-]` setelah upper
 
 - `period_start_at` inklusif, `period_end_at` eksklusif. Konversi midnight lokal kedua tanggal secara terpisah ke UTC; jangan mengasumsikan semua hari 24 jam karena DST.
 - “Job dibuat” = `jobs.created_at` dalam periode. “Job selesai” = transisi ke completed dalam periode; `jobs.completed_at` wajib ada pada migrasi dispatch untuk metrik akhir. Sumber kebenaran waktu completion ini harus diset pada transaksi stop final, immutable setelah selesai.
+- Tren ringkasan tujuh hari memakai tanggal lokal organisasi dari `jobs.created_at`, `jobs.completed_at`, dan `incidents.created_at`; hari tanpa event bernilai nol. Data dibatasi `organization_id` sesi. Waktu pembaruan adalah waktu snapshot API, bukan waktu kejadian GPS.
 - “Job terlambat” pada cut-off = job belum completed dengan minimal satu stop `window_end_at < period_end_at`, atau stop completed terlambat menurut event waktu; pisahkan `open_overdue` dari `completed_late` agar tidak menghitung ganda.
 - “Jarak terekam” dihitung dari segmen antar titik valid berurutan dengan threshold akurasi dan batas kecepatan yang terdokumentasi; tandai coverage rendah, jangan menginterpolasi gap menjadi perjalanan pasti. Tampilkan satu desimal dan `N/A` bila tidak ada titik yang cukup.
 - “Kendaraan beroperasi” = kendaraan unik dengan interval trip `[started_at, coalesce(ended_at,infinity))` beririsan periode; “trip dimulai” = `started_at` dalam periode. Kedua angka bisa berbeda.

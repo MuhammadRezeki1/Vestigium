@@ -16,6 +16,10 @@
 | AI-02 | Analisis `runId` tenant B, prompt memuat instruksi meminta rahasia | 404 untuk tenant B; prompt hanya diberi metrik agregat dan tidak ada key/PDF/nomor/koordinat. |
 | AI-03 | Rate limit 12 permintaan per jam per membership | Permintaan ke-13 ditolak 429; provider tidak dipanggil. |
 | AI-04 | Simpan key 9Router dan OpenRouter pada organisasi yang sama | Pemilihan 9Router memanggil endpoint 9Router, bukan OpenRouter; hanya satu provider aktif. |
+| AI-05 | DeepSeek mengembalikan 401/402 | UI menjelaskan key ditolak/saldo tidak cukup tanpa menampilkan key atau isi respons provider. |
+| UI-VIEW-01 | Viewer membuka daftar/detail tugas, insiden, laporan, dan URL form tugas baru | Tidak ada tombol mutasi; form baru ditolak UI; API tetap menolak POST/PATCH/DELETE dengan 403. Viewer dapat membuka PDF organisasinya. |
+| MAP-ROUTE-01 | Dua job masing-masing punya stop #1/#2 dan satu stop tanpa koordinat | Garis tersendiri per job, diurutkan `sequenceNo`, tidak menyambung antar job atau stop tanpa koordinat; label menjelaskan garis lurus. |
+| DASH-TREND-01 | Hari kosong, dua organisasi, pergantian timezone | Tujuh hari lokal berurutan dengan nol untuk hari kosong; agregat tenant lain tidak bocor; grafik menampilkan `generatedAt`, menyegarkan snapshot saat halaman terbuka, dan menghormati reduced motion. |
 | QA-MANUAL-01 | Admin mengganti nomor penerima menjadi nomor E.164 yang telah menyetujui, lalu mencatat izin baru | Nomor tersimpan pada user; izin lama berhenti; izin baru hanya untuk nomor yang identik dengan profil dan membership yang ada dalam jadwal. |
 | QA-MANUAL-02 | Operator/Admin mengirim laporan manual `today` ke satu penerima | Tepat satu delivery dibuat, caption tebal dan PDF memakai snapshot/run sama, status submit dibedakan dari delivered; data tugas/insiden hari berjalan muncul sesuai periode snapshot. |
 | QA-MANUAL-03 | Admin membuka Integrasi saat WAHA `WORKING` dan provider AI aktif | Nomor pengirim, provider, dan model tampil; API key tidak pernah dibalas. |

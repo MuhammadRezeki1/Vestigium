@@ -14,6 +14,42 @@ function parseDate(value?: string): string | null {
 export class DashboardService {
   constructor(private readonly db: DatabaseService) {}
 
+  async trend(membership: AuthenticatedMembership) {
+    const timezone = membership.timezone || 'Asia/Jakarta';
+    const today = todayInZone(timezone);
+    const first = new Date(`${today}T00:00:00.000Z`);
+    first.setUTCDate(first.getUTCDate() - 6);
+    const firstDay = first.toISOString().slice(0, 10);
+    const result = await this.db.query(
+      `WITH events AS (
+         SELECT (created_at AT TIME ZONE $2)::date AS day, 'created' AS kind
+         FROM jobs WHERE organization_id = $1 AND (created_at AT TIME ZONE $2)::date BETWEEN $3::date AND $4::date
+         UNION ALL
+         SELECT (completed_at AT TIME ZONE $2)::date AS day, 'completed' AS kind
+         FROM jobs WHERE organization_id = $1 AND completed_at IS NOT NULL
+           AND (completed_at AT TIME ZONE $2)::date BETWEEN $3::date AND $4::date
+         UNION ALL
+         SELECT (created_at AT TIME ZONE $2)::date AS day, 'incident' AS kind
+         FROM incidents WHERE organization_id = $1 AND (created_at AT TIME ZONE $2)::date BETWEEN $3::date AND $4::date
+       )
+       SELECT to_char(day, 'YYYY-MM-DD') AS day,
+         count(*) FILTER (WHERE kind = 'created')::int AS created,
+         count(*) FILTER (WHERE kind = 'completed')::int AS completed,
+         count(*) FILTER (WHERE kind = 'incident')::int AS incidents
+       FROM events GROUP BY day ORDER BY day`,
+      [membership.organizationId, timezone, firstDay, today]
+    );
+    const byDay = new Map(result.rows.map((row) => [row.day, row]));
+    const days = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(`${firstDay}T00:00:00.000Z`);
+      date.setUTCDate(date.getUTCDate() + index);
+      const day = date.toISOString().slice(0, 10);
+      const row = byDay.get(day);
+      return { day, created: Number(row?.created || 0), completed: Number(row?.completed || 0), incidents: Number(row?.incidents || 0) };
+    });
+    return { timezone, days, generatedAt: new Date().toISOString() };
+  }
+
   async summary(
     membership: AuthenticatedMembership,
     query: { dateFrom?: string; dateTo?: string }

@@ -2,11 +2,13 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@/components/ui/table';
 import { apiFetch } from '@/lib/api-client';
+import type { TrendDay } from '@/components/dashboard/operations-trend';
 import {
   ClipboardList,
   CheckCircle2,
@@ -19,6 +21,8 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 
+const OperationsTrend = dynamic(() => import('@/components/dashboard/operations-trend').then((m) => m.OperationsTrend), { ssr: false });
+
 export default function OperatorDashboardPage() {
   const [jobs, setJobs] = useState<any[]>([]);
   const [incidents, setIncidents] = useState<any[]>([]);
@@ -26,21 +30,24 @@ export default function OperatorDashboardPage() {
   const [summary, setSummary] = useState<any | null>(null);
   const [loadError, setLoadError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [trend, setTrend] = useState<{ days: TrendDay[]; timezone: string; generatedAt: string } | null>(null);
 
   useEffect(() => {
     async function loadData() {
       try {
-        const [jobsRes, incRes, vehRes, summaryRes] = await Promise.all([
+        const [jobsRes, incRes, vehRes, summaryRes, trendRes] = await Promise.all([
           apiFetch('/jobs'),
           apiFetch('/incidents?status=open&page=1&limit=4'),
           apiFetch('/map/vehicles'),
           apiFetch('/dashboard/summary'),
+          apiFetch('/dashboard/trend').catch(() => null),
         ]);
 
         setJobs(jobsRes?.data || jobsRes || []);
         setIncidents(incRes?.data || incRes || []);
         setVehicles(vehRes?.data || vehRes || []);
         setSummary(summaryRes?.data || summaryRes || null);
+        if (trendRes) setTrend(trendRes?.data || trendRes);
         setLoadError('');
       } catch (err: any) {
         console.error('Failed to load dashboard data:', err);
@@ -50,6 +57,8 @@ export default function OperatorDashboardPage() {
       }
     }
     loadData();
+    const interval = window.setInterval(loadData, 20000);
+    return () => window.clearInterval(interval);
   }, []);
 
   const kpis = summary?.kpis;
@@ -96,6 +105,8 @@ export default function OperatorDashboardPage() {
           Periode KPI: {summary.period.dateFrom} s/d {summary.period.dateTo} ({summary.period.timezone})
         </p>
       )}
+
+      {trend && <OperationsTrend days={trend.days} timezone={trend.timezone} generatedAt={trend.generatedAt} />}
 
       {/* 4 Summary Cards (Clean Report dark theme with gold icons) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

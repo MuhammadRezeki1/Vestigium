@@ -82,6 +82,7 @@ Contoh GPS: `POST /trips/UUID/gps-points` dengan body `{"samples":[{"sampleId":"
 | `GET /map/vehicles?status=` | Admin/Operator/Viewer | posisi terbaru + `lastReceivedAt`, `isStale`, `accuracyM`; Driver tidak dapat daftar seluruh armada. |
 | `GET /map/stops` | Admin/Operator/Viewer | Semua stop pickup/dropoff dari job draft/scheduled/in_progress dalam organisasi sesi, termasuk status, lokasi, job, pelanggan, driver dan armada dari assignment aktif; tanpa pagination untuk demo. Driver tidak dapat daftar seluruh penugasan. |
 | `GET /dashboard/summary?dateFrom=&dateTo=` | Admin/Operator/Viewer | KPI periode berbasis `planned_date` lokal: total/completed/in_progress/scheduled, insiden terbuka, armada aktif/stale. `dateFrom`/`dateTo` format `YYYY-MM-DD`. |
+| `GET /dashboard/trend` | Admin/Operator/Viewer | Tujuh hari kalender organisasi, termasuk hari tanpa event; jumlah job dibuat (`created_at`), selesai (`completed_at`), dan insiden dilaporkan (`created_at`) per hari lokal. Respons memuat `timezone`, `days[]`, `generatedAt`. Tidak mengklaim riwayat GPS atau stream saat halaman ditutup. |
 | `GET/POST /geofences` | Admin/Operator (POST) | polygon GeoJSON valid pada organisasi; hanya titik masuk memicu event. |
 | `GET /geofences/events` | Admin/Operator/Viewer | event `entered`/`exited` 200 terakhir, termasuk trip dan waktu. |
 | `GET /vehicles/export.csv` | Admin/Operator/Viewer | CSV terfilter organisasi; nama file `vehicles.csv`. |

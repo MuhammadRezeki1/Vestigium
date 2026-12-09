@@ -36,6 +36,13 @@ export function IncidentDetailView({ id, operator }: { id: string; operator: boo
   const [loadError, setLoadError] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [canManage, setCanManage] = useState(false);
+  useEffect(() => {
+    if (!operator) return;
+    apiFetch<{ activeMembership: { roleCode: string } }>('/me')
+      .then((profile) => setCanManage(['admin', 'operator'].includes(profile.activeMembership.roleCode)))
+      .catch(() => setCanManage(false));
+  }, [operator]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -107,7 +114,7 @@ export function IncidentDetailView({ id, operator }: { id: string; operator: boo
         </li>)}</ol>
       </CardContent></Card>
 
-      {operator && <Card className="border-slate-800 bg-slate-900"><CardContent className="space-y-3 p-5 sm:p-6">
+      {operator && canManage && <Card className="border-slate-800 bg-slate-900"><CardContent className="space-y-3 p-5 sm:p-6">
         <h2 className="font-bold">Tindakan operator</h2>
         {incident.status === 'resolved' ? <p className="text-sm text-slate-400">Insiden sudah selesai.</p> : <>
           <label htmlFor="incident-note" className="text-xs text-slate-400">Catatan tindakan {incident.status !== 'open' && '(wajib untuk penyelesaian)'}</label>

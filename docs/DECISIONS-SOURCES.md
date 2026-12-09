@@ -37,6 +37,10 @@
 
 ## Sumber primer dan batas penggunaan
 
+- DeepSeek: HTTP 401 berarti autentikasi API key gagal, HTTP 402 berarti saldo tidak cukup; model `deepseek-flash` dan endpoint kompatibel OpenAI didokumentasikan resmi. Sumber: https://api-docs.deepseek.com/quick_start/error_codes/ ; https://api-docs.deepseek.com/quick_start/pricing/ ; https://api-docs.deepseek.com/ . UI hanya menampilkan pesan aman, tidak mengembalikan body provider.
+- Grafik ringkasan memakai Recharts 3 dengan animasi bawaan yang mengikuti `prefers-reduced-motion` saat `isAnimationActive="auto"`; data tetap berasal dari snapshot API, bukan animasi sintetis. Sumber: https://recharts.github.io/en-US/guide/animations/ ; https://recharts.github.io/api/ResponsiveContainer/ .
+- Garis urutan stop memakai GeoJSON `LineString` MapLibre per job. Ini hubungan titik lurus dan bukan hasil navigasi jalan. Sumber: https://maplibre.org/maplibre-gl-js/docs/examples/add-a-geojson-line/ .
+
 - Next.js PWA dan manifest: https://nextjs.org/docs/app/guides/progressive-web-apps ; https://nextjs.org/docs/app/api-reference/file-conventions/metadata/manifest .
 - shadcn/ui dashboard block dan lisensi: https://ui.shadcn.com/blocks/dashboard ; https://github.com/shadcn-ui/ui/blob/main/LICENSE.md . Template memberi struktur UI, **bukan** domain model armada.
 - MapLibre realtime: https://maplibre.org/maplibre-gl-js/docs/examples/add-live-realtime-data/ ; kebijakan tile OSM: https://operations.osmfoundation.org/policies/tiles/ .

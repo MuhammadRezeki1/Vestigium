@@ -63,7 +63,7 @@ Jadwal yang diedit sesudah occurrence diclaim tidak mengubah snapshot run lama. 
 
 | Bagian PDF | Kolom minimal | Catatan perhitungan |
 | --- | --- | --- |
-| Sampul/metadata | Nama org, run ID, tanggal periode, timezone, generatedAt | Label DEMO bila data simulasi. |
+| Sampul/metadata | Nama org, run ID, tanggal periode, timezone, generatedAt | Label DATA SIMULASI bila data simulasi; PDF tidak memakai kata demo. |
 | Eksekutif | job dibuat, selesai, terlambat terbuka, active vehicles, trips dimulai, insiden | Definisi di kamus data; status pada cut-off. |
 | Tugas | referensi, customer, stop selesai/total, driver, kendaraan, deadline, status | Pagination bila tabel panjang. |
 | Armada | code, interval trip, GPS terakhir, jarak terekam, coverage | Jarak GPS bukan odometer; stale per cut-off. |

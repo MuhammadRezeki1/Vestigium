@@ -47,6 +47,7 @@ interface StopPickerMapProps {
   onSelectCustomerLocation?: (lat: number, lng: number) => void;
   customerLocation?: { lat: number; lng: number } | null;
   readOnly?: boolean;
+  expanded?: boolean;
 }
 
 export function StopPickerMap({
@@ -58,6 +59,7 @@ export function StopPickerMap({
   onSelectCustomerLocation,
   customerLocation,
   readOnly = false,
+  expanded = false,
 }: StopPickerMapProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -487,7 +489,7 @@ export function StopPickerMap({
 
       {/* Map Container */}
       <div className="relative rounded-xl overflow-hidden border border-slate-700/80 shadow-inner bg-slate-950">
-        <div ref={mapContainerRef} className="w-full h-84 min-h-[340px]" />
+        <div ref={mapContainerRef} className={expanded ? 'w-full h-[60vh] min-h-[480px]' : 'w-full h-84 min-h-[340px]'} />
 
         {/* Dynamic Map Instruction Pill */}
         <div className="absolute top-2 left-2 z-10 bg-slate-900/90 backdrop-blur border border-slate-700/80 px-2.5 py-1.5 rounded-lg text-[11px] text-slate-200 shadow flex items-center gap-1.5">

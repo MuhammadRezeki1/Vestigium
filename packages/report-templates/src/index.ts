@@ -86,7 +86,7 @@ export function formatReportWhatsAppCaption(snapshot: ReportSummarySnapshot): st
 
 export function renderReportHtml(data: ReportSummarySnapshot): string {
   const demoBadge = data.isDemo
-    ? '<span style="background:#fee2e2;color:#991b1b;padding:4px 8px;border-radius:4px;font-size:12px;font-weight:bold;">DEMO SIMULATION</span>'
+    ? '<span style="background:#fee2e2;color:#991b1b;padding:4px 8px;border-radius:4px;font-size:12px;font-weight:bold;">DATA SIMULASI</span>'
     : '';
 
   const jobRows = data.jobs.map(j => `

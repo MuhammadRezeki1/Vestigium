@@ -71,6 +71,7 @@ export default function NewJobPage() {
   const { success: toastSuccess, error: toastError } = useToast();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [authorized, setAuthorized] = useState<boolean | null>(null);
   const [customers, setCustomers] = useState<any[]>([]);
   const [drivers, setDrivers] = useState<any[]>([]);
   const [vehicles, setVehicles] = useState<any[]>([]);
@@ -122,6 +123,10 @@ export default function NewJobPage() {
 
   // Generate unique Reference No on load & fetch master data
   useEffect(() => {
+    apiFetch<{ activeMembership: { roleCode: string } }>('/me').then((profile) => {
+      const permitted = ['admin', 'operator'].includes(profile.activeMembership.roleCode);
+      setAuthorized(permitted);
+      if (!permitted) return;
     const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     const randomCode = Math.random().toString(36).substring(2, 6).toUpperCase();
     setReferenceNo(`JOB-${today}-${randomCode}`);
@@ -150,6 +155,7 @@ export default function NewJobPage() {
         setVehicles(Array.isArray(list) ? list : []);
       })
       .catch((e) => console.log('Could not load vehicles', e));
+    }).catch(() => setAuthorized(false));
   }, []);
 
   const selectCustomer = (id: string, list = customers) => {
@@ -455,6 +461,8 @@ export default function NewJobPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (authorized !== true) return <div className="rounded-xl border border-slate-800 p-6 text-slate-300">{authorized === null ? 'Memeriksa izin...' : 'Hanya admin dan operator dapat membuat tugas.'}</div>;
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-12">

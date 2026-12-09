@@ -251,6 +251,34 @@ export function FleetMap() {
         .setLngLat([stop.longitude, stop.latitude]).setPopup(popup).addTo(map));
     });
 
+    // A route belongs to one job. Connect only its located stops in persisted sequence order.
+    const byJob = new Map<string, MapStop[]>();
+    for (const stop of stopList) {
+      if (!Number.isFinite(stop.latitude) || !Number.isFinite(stop.longitude)) continue;
+      byJob.set(stop.jobId, [...(byJob.get(stop.jobId) || []), stop]);
+    }
+    const routeData: Parameters<maplibregl.GeoJSONSource['setData']>[0] = {
+      type: 'FeatureCollection',
+      features: [...byJob.entries()].flatMap(([jobId, jobStops]) => {
+        const ordered = [...jobStops].sort((a, b) => a.sequenceNo - b.sequenceNo);
+        return ordered.length < 2 ? [] : [{
+          type: 'Feature' as const,
+          properties: { jobId, reference: ordered[0].jobReference },
+          geometry: { type: 'LineString' as const, coordinates: ordered.map((stop) => [stop.longitude, stop.latitude]) },
+        }];
+      }),
+    };
+    if (map.isStyleLoaded() && !map.getSource('job-routes')) {
+      map.addSource('job-routes', { type: 'geojson', data: routeData });
+      map.addLayer({
+        id: 'job-route-lines', type: 'line', source: 'job-routes',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#f59e0b', 'line-width': 3, 'line-opacity': 0.8, 'line-dasharray': [2, 1] },
+      });
+    } else if (map.isStyleLoaded()) {
+      (map.getSource('job-routes') as maplibregl.GeoJSONSource).setData(routeData);
+    }
+
     markersRef.current = newMarkers;
 
     // Fit bounds hanya saat snapshot awal; event live tidak boleh menggeser peta.
@@ -464,9 +492,7 @@ export function FleetMap() {
     setMapStyle(nextStyle);
     if (mapInstanceRef.current) {
       mapInstanceRef.current.setStyle(getMapStyle(nextStyle) as any);
-      setTimeout(() => {
-        updateMarkers(vehicles);
-      }, 500);
+      mapInstanceRef.current.once('style.load', () => updateMarkers(vehiclesRef.current, false));
     }
   };
 
@@ -574,7 +600,7 @@ export function FleetMap() {
 
         <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
           <div className="rounded-lg border border-slate-700 bg-slate-800/70 p-2 text-xs text-slate-300">
-            {stops.length} titik pickup/dropoff dari job aktif · {vehicles.filter(v => v.position).length} armada dengan GPS
+          {stops.length} titik pickup/dropoff dari job aktif · {vehicles.filter(v => v.position).length} armada dengan GPS. Garis putus-putus menunjukkan urutan titik per tugas, bukan rute jalan.
           </div>
           {stops.map(stop => (
             <button key={stop.id} type="button"

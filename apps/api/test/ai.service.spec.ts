@@ -11,6 +11,29 @@ const runId = '33333333-3333-4333-8333-333333333333';
 const admin = { id: 'a', organizationId: orgA, roleCode: RoleCode.ADMIN } as AuthenticatedMembership;
 
 describe('AI connection and tenant boundary', () => {
+  it('explains a DeepSeek 401 without exposing the stored key or provider body', async () => {
+    let encrypted = '';
+    const db = {
+      withTransaction: async (callback: any) => callback({ query: async (sql: string, params: unknown[]) => {
+        if (sql.includes('INSERT INTO ai_provider_credentials')) encrypted = params[2] as string;
+        return { rowCount: 1, rows: [] };
+      } }),
+      query: async () => ({ rowCount: 1, rows: [{ provider: 'deepseek', model: 'deepseek-flash', encrypted_api_key: encrypted }] }),
+    };
+    const service = new AiService(db as any, { consumeRateLimit: async () => ({ allowed: true }) } as any, {} as any);
+    await service.save(admin, 'deepseek', { apiKey: 'sk-private-test-key', model: 'deepseek-flash', isActive: true });
+    const original = globalThis.fetch;
+    globalThis.fetch = vi.fn(async () => Response.json({ error: 'echo sk-private-test-key' }, { status: 401 })) as any;
+    try {
+      try { await service.test(admin, 'deepseek'); } catch (error: any) {
+        expect(error.status).toBe(502);
+        const message = JSON.stringify(error.response);
+        expect(message).toContain('API key');
+        expect(message).not.toContain('sk-private-test-key');
+        expect(message).not.toContain('echo');
+      }
+    } finally { globalThis.fetch = original; }
+  });
   it('stores an encrypted key, never lists it, and sends only aggregate facts', async () => {
     let encrypted = '';
     const queries: Array<{ sql: string; params: unknown[] }> = [];
