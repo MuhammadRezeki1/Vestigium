@@ -54,7 +54,7 @@ export interface ReportSummarySnapshot {
 
 function reportOrganizationName(snapshot: ReportSummarySnapshot): string {
   // Keep the stored snapshot untouched; only the presentation omits the seed suffix.
-  return snapshot.isDemo ? snapshot.organizationName.replace(/\s+Demo\b/gi, '').trim() : snapshot.organizationName;
+  return snapshot.organizationName.replace(/\s+Demo\b/gi, '').trim();
 }
 
 export function formatReportWhatsAppCaption(snapshot: ReportSummarySnapshot): string {
@@ -91,11 +91,20 @@ export function formatReportWhatsAppCaption(snapshot: ReportSummarySnapshot): st
 
 export function renderReportHtml(data: ReportSummarySnapshot): string {
   const organizationName = reportOrganizationName(data);
-  const demoBadge = data.isDemo
+  // Older persisted snapshots did not contain detail arrays or failed-job counts.
+  // Keep those fields unavailable rather than claiming they were measured as zero.
+  const jobs = Array.isArray(data.jobs) ? data.jobs : [];
+  const vehicles = Array.isArray(data.vehicles) ? data.vehicles : [];
+  const exceptions = Array.isArray(data.exceptions) ? data.exceptions : [];
+  const localDate = data.localDate || new Date(data.periodStartAt).toLocaleDateString('sv-SE', { timeZone: data.timezone });
+  const attentionCount = Number.isFinite(data.metrics.jobsFailed)
+    ? data.metrics.openIncidents + data.metrics.jobsOverdue + data.metrics.jobsFailed
+    : null;
+  const demoBadge = (data.isDemo || /\bDemo\b/i.test(data.organizationName))
     ? '<span style="background:#fee2e2;color:#991b1b;padding:4px 8px;border-radius:4px;font-size:12px;font-weight:bold;">DATA SIMULASI</span>'
     : '';
 
-  const jobRows = data.jobs.map(j => `
+  const jobRows = jobs.map(j => `
     <tr>
       <td style="font-family:monospace;font-weight:600;">${j.referenceNo}</td>
       <td>${j.title}</td>
@@ -107,7 +116,7 @@ export function renderReportHtml(data: ReportSummarySnapshot): string {
     </tr>
   `).join('');
 
-  const vehicleRows = data.vehicles.map(v => `
+  const vehicleRows = vehicles.map(v => `
     <tr>
       <td style="font-weight:600;">${v.code} (${v.plateNumber || '-'})</td>
       <td style="text-align:center;">${v.tripCount}</td>
@@ -117,8 +126,10 @@ export function renderReportHtml(data: ReportSummarySnapshot): string {
     </tr>
   `).join('');
 
-  const exceptionItems = data.exceptions.length > 0
-    ? data.exceptions.map(e => `<li><strong>[${e.type.toUpperCase()}]</strong> ${e.description}</li>`).join('')
+  const exceptionItems = !Array.isArray(data.exceptions)
+    ? '<li>Rincian pengecualian tidak tersedia pada snapshot lama.</li>'
+    : exceptions.length > 0
+    ? exceptions.map(e => `<li><strong>[${e.type.toUpperCase()}]</strong> ${e.description}</li>`).join('')
     : '<li>Tidak ada insiden atau pengecualian tercatat pada periode ini.</li>';
 
   return `<!DOCTYPE html>
@@ -243,7 +254,7 @@ export function renderReportHtml(data: ReportSummarySnapshot): string {
     <div>
       <h1>${organizationName} — Laporan Operasi Armada</h1>
       <div class="meta">
-        Periode: ${data.localDate} (00:00 - 23:59 ${data.timezone}) &bull; Dibuat pada ${new Date(data.generatedAt).toLocaleString('id-ID', { timeZone: data.timezone })}
+        Periode: ${localDate} (00:00 - 23:59 ${data.timezone}) &bull; Dibuat pada ${new Date(data.generatedAt).toLocaleString('id-ID', { timeZone: data.timezone })}
       </div>
     </div>
     <div>${demoBadge}</div>
@@ -265,8 +276,8 @@ export function renderReportHtml(data: ReportSummarySnapshot): string {
     </div>
     <div class="card">
       <div class="label">Perlu Perhatian</div>
-      <div class="value" style="color: ${data.metrics.openIncidents + data.metrics.jobsOverdue + data.metrics.jobsFailed > 0 ? '#b91c1c' : '#15803d'}">
-        ${data.metrics.openIncidents + data.metrics.jobsOverdue + data.metrics.jobsFailed}
+      <div class="value" style="color: ${attentionCount === null ? '#92400e' : attentionCount > 0 ? '#b91c1c' : '#15803d'}">
+        ${attentionCount === null ? 'Tidak tersedia' : attentionCount}
       </div>
     </div>
   </div>
@@ -285,7 +296,7 @@ export function renderReportHtml(data: ReportSummarySnapshot): string {
       </tr>
     </thead>
     <tbody>
-      ${jobRows || '<tr><td colspan="7" style="text-align:center;">Tidak ada tugas pada periode ini</td></tr>'}
+      ${jobRows || `<tr><td colspan="7" style="text-align:center;">${Array.isArray(data.jobs) ? 'Tidak ada tugas pada periode ini' : 'Rincian tugas tidak tersedia pada snapshot lama'}</td></tr>`}
     </tbody>
   </table>
 
@@ -301,7 +312,7 @@ export function renderReportHtml(data: ReportSummarySnapshot): string {
       </tr>
     </thead>
     <tbody>
-      ${vehicleRows || '<tr><td colspan="5" style="text-align:center;">Tidak ada kendaraan aktif</td></tr>'}
+      ${vehicleRows || `<tr><td colspan="5" style="text-align:center;">${Array.isArray(data.vehicles) ? 'Tidak ada kendaraan aktif' : 'Rincian armada tidak tersedia pada snapshot lama'}</td></tr>`}
     </tbody>
   </table>
 
@@ -316,7 +327,7 @@ export function renderReportHtml(data: ReportSummarySnapshot): string {
   </div>
 
   <div class="footer">
-    <div>FleetOps Reporting Engine &bull; Run ID: ${data.runId}</div>
+    <div>FleetOps Reporting Engine &bull; Run ID: ${data.runId || 'Tidak tersedia'}</div>
     <div>Detail rute lengkap tersedia melalui portal web operator terotorisasi.</div>
   </div>
 </body>

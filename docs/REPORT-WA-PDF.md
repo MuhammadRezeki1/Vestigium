@@ -64,6 +64,7 @@ Jadwal yang diedit sesudah occurrence diclaim tidak mengubah snapshot run lama. 
 | Bagian PDF | Kolom minimal | Catatan perhitungan |
 | --- | --- | --- |
 | Sampul/metadata | Nama org, run ID, tanggal periode, timezone, generatedAt | Label DATA SIMULASI bila data simulasi; sufiks seed pada nama organisasi dihilangkan hanya saat presentasi PDF/WA, snapshot tetap utuh. |
+| Snapshot lama | Field detail tugas/armada/pengecualian atau hitungan gagal yang belum tersedia | Tampilkan “Tidak tersedia pada snapshot lama”; jangan mengubahnya menjadi nol atau mengarang rincian. |
 | Eksekutif | job dibuat, selesai, terlambat terbuka, active vehicles, trips dimulai, insiden | Definisi di kamus data; status pada cut-off. |
 | Tugas | referensi, customer, stop selesai/total, driver, kendaraan, deadline, status | Pagination bila tabel panjang. |
 | Armada | code, interval trip, GPS terakhir, jarak terekam, coverage | Jarak GPS bukan odometer; stale per cut-off. |
