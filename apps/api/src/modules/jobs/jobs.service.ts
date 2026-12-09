@@ -374,6 +374,8 @@ export class JobsService {
         );
       }
 
+      await this.syncDropoffCargo(client, membership.organizationId, job.id);
+
       return job;
     });
   }
@@ -473,6 +475,7 @@ export class JobsService {
             ]
           );
         }
+        await this.syncDropoffCargo(client, membership.organizationId, jobId);
       }
 
       return { id: jobId, version: nextVersion };
@@ -552,13 +555,18 @@ export class JobsService {
         ]
       );
 
+      await this.syncDropoffCargo(client, membership.organizationId, jobId);
+
       // Increment job version
       await client.query(
         `UPDATE jobs SET version = version + 1, updated_at = now() WHERE id = $1 AND organization_id = $2`,
         [jobId, membership.organizationId]
       );
 
-      return stopRes.rows[0];
+      const syncedStop = await client.query(
+        'SELECT items_description AS "itemsDescription" FROM job_stops WHERE id = $1 AND organization_id = $2',
+        [stopRes.rows[0].id, membership.organizationId]);
+      return { ...stopRes.rows[0], itemsDescription: syncedStop.rows[0]?.itemsDescription ?? null };
     });
   }
 
@@ -595,8 +603,12 @@ export class JobsService {
                    items_description AS "itemsDescription", status`,
         [stopId, jobId, membership.organizationId, dto.stopType ?? null, dto.address ?? null,
           dto.latitude ?? null, dto.longitude ?? null, dto.itemsDescription !== undefined, dto.itemsDescription ?? null]);
+      await this.syncDropoffCargo(client, membership.organizationId, jobId);
       await client.query('UPDATE jobs SET version = version + 1, updated_at = now() WHERE id = $1 AND organization_id = $2', [jobId, membership.organizationId]);
-      return result.rows[0];
+      const syncedStop = await client.query(
+        'SELECT items_description AS "itemsDescription" FROM job_stops WHERE id = $1 AND organization_id = $2',
+        [stopId, membership.organizationId]);
+      return { ...result.rows[0], itemsDescription: syncedStop.rows[0]?.itemsDescription ?? null };
     });
   }
 
@@ -629,9 +641,29 @@ export class JobsService {
           'UPDATE job_stops SET sequence_no = $1, updated_at = now() WHERE id = $2 AND organization_id = $3',
           [index + 1, stop.id, membership.organizationId]);
       }
+      await this.syncDropoffCargo(client, membership.organizationId, jobId);
       await client.query('UPDATE jobs SET version = version + 1, updated_at = now() WHERE id = $1 AND organization_id = $2', [jobId, membership.organizationId]);
       return { id: stopId };
     });
+  }
+
+  private async syncDropoffCargo(client: { query: (sql: string, params: unknown[]) => Promise<any> }, orgId: string, jobId: string) {
+    await client.query(
+      `WITH cargo AS (
+         SELECT dropoff.id,
+                (SELECT pickup.items_description FROM job_stops pickup
+                  WHERE pickup.organization_id = dropoff.organization_id
+                    AND pickup.job_id = dropoff.job_id
+                    AND pickup.stop_type = 'pickup'
+                    AND pickup.sequence_no < dropoff.sequence_no
+                  ORDER BY pickup.sequence_no DESC LIMIT 1) AS description
+         FROM job_stops dropoff
+         WHERE dropoff.organization_id = $1 AND dropoff.job_id = $2 AND dropoff.stop_type = 'dropoff'
+       )
+       UPDATE job_stops target SET items_description = cargo.description, updated_at = now()
+       FROM cargo WHERE target.id = cargo.id AND target.organization_id = $1
+         AND target.items_description IS DISTINCT FROM cargo.description`,
+      [orgId, jobId]);
   }
 
   private async assertStopEditable(client: { query: (sql: string, params: unknown[]) => Promise<any> }, orgId: string, jobId: string) {

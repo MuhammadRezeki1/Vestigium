@@ -107,6 +107,8 @@ ALTER TABLE maintenance_work_orders ADD CONSTRAINT work_order_plan_vehicle_fk
 
 ## 5. Migrasi data dan rollback
 
+Migrasi `0022_sync_dropoff_cargo.sql` menyamakan `job_stops.items_description` pada dropoff lama dengan pickup terdekat sebelumnya (per organisasi/job/urutan). Jalankan sekali sebelum API versi yang menurunkan muatan dropoff menerima trafik. Migrasi tidak menghapus stop/event historis; perubahan nilai deskripsi historis perlu dicatat pada catatan rilis.
+
 Sebelum menambah `NOT NULL` pada tabel berisi data: tambah nullable → backfill bertahap → audit null → tambah constraint; pada trafik besar gunakan `NOT VALID`/`VALIDATE CONSTRAINT` bila sesuai. Perubahan status cek kompatibilitas worker dan web, deploy kode yang menerima kedua bentuk lebih dulu. Rollback schema yang menghapus data tidak otomatis aman: siapkan backup dan prosedur restore, jangan menghapus kolom historis saat rollback aplikasi. Seed role idempotent (`ON CONFLICT(code) DO UPDATE` yang hanya mengubah label) dan demo seed hanya di environment demo.
 
 ## 6. Tambahan pada migrasi identity/reporting

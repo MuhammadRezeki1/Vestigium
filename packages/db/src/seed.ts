@@ -200,7 +200,7 @@ export async function seedDemoData() {
     const stop1B = (
       await client.query(
         `INSERT INTO job_stops (organization_id, job_id, sequence_no, stop_type, address_snapshot, location, status, items_description)
-         VALUES ($1, $2, 2, 'dropoff', 'Toko Maju Jaya, Jakarta Barat', ST_SetSRID(ST_MakePoint(106.7820, -6.1680), 4326)::geography, 'completed', '50 Karton Makanan Kaleng & Minuman (Dropoff Toko)')
+         VALUES ($1, $2, 2, 'dropoff', 'Toko Maju Jaya, Jakarta Barat', ST_SetSRID(ST_MakePoint(106.7820, -6.1680), 4326)::geography, 'completed', '50 Karton Makanan Kaleng & Minuman')
          ON CONFLICT (job_id, sequence_no) DO UPDATE SET status = EXCLUDED.status, items_description = EXCLUDED.items_description
          RETURNING id`,
         [orgAId, job1Res.id]
@@ -309,7 +309,7 @@ export async function seedDemoData() {
     const stop2B = (
       await client.query(
         `INSERT INTO job_stops (organization_id, job_id, sequence_no, stop_type, address_snapshot, location, window_start_at, window_end_at, status, items_description)
-         VALUES ($1, $2, 2, 'dropoff', 'Outlet Cikini, Jakarta Pusat', ST_SetSRID(ST_MakePoint(106.8390, -6.1920), 4326)::geography, now() - interval '1 hour', now() + interval '2 hours', 'arrived', '80 Karung Beras & 40 Dus Minyak Goreng (Dropoff Outlet)')
+         VALUES ($1, $2, 2, 'dropoff', 'Outlet Cikini, Jakarta Pusat', ST_SetSRID(ST_MakePoint(106.8390, -6.1920), 4326)::geography, now() - interval '1 hour', now() + interval '2 hours', 'arrived', '80 Karung Beras & 40 Dus Minyak Goreng')
          ON CONFLICT (job_id, sequence_no) DO UPDATE SET status = EXCLUDED.status, items_description = EXCLUDED.items_description
          RETURNING id`,
         [orgAId, job2Res.id]
@@ -372,7 +372,7 @@ export async function seedDemoData() {
       `INSERT INTO job_stops (organization_id, job_id, sequence_no, stop_type, address_snapshot, location, status, items_description)
        VALUES 
          ($1, $2, 1, 'pickup', 'Farmasi Salemba, Jakarta Pusat', ST_SetSRID(ST_MakePoint(106.8520, -6.1950), 4326)::geography, 'pending', '30 Dus Alat Suntik Steril & Cairan Infus'),
-         ($1, $2, 2, 'dropoff', 'Klinik Matraman, Jakarta Timur', ST_SetSRID(ST_MakePoint(106.8610, -6.2080), 4326)::geography, 'pending', '30 Dus Alat Suntik Steril & Cairan Infus (Dropoff Farmasi)')
+         ($1, $2, 2, 'dropoff', 'Klinik Matraman, Jakarta Timur', ST_SetSRID(ST_MakePoint(106.8610, -6.2080), 4326)::geography, 'pending', '30 Dus Alat Suntik Steril & Cairan Infus')
        ON CONFLICT (job_id, sequence_no) DO UPDATE SET items_description = EXCLUDED.items_description`,
       [orgAId, job3Res.id]
     );
@@ -401,7 +401,7 @@ export async function seedDemoData() {
       `INSERT INTO job_stops (organization_id, job_id, sequence_no, stop_type, address_snapshot, location, status, items_description)
        VALUES 
          ($1, $2, 1, 'pickup', 'Pelabuhan Tanjung Priok', ST_SetSRID(ST_MakePoint(106.8830, -6.1080), 4326)::geography, 'pending', '150 Sak Semen Portland & Pasir Silika'),
-         ($1, $2, 2, 'dropoff', 'Pusat Distribusi Sunter', ST_SetSRID(ST_MakePoint(106.8720, -6.1420), 4326)::geography, 'pending', '150 Sak Semen Portland & Pasir Silika (Bongkar Gudang)')
+         ($1, $2, 2, 'dropoff', 'Pusat Distribusi Sunter', ST_SetSRID(ST_MakePoint(106.8720, -6.1420), 4326)::geography, 'pending', '150 Sak Semen Portland & Pasir Silika')
        ON CONFLICT (job_id, sequence_no) DO UPDATE SET items_description = EXCLUDED.items_description`,
       [orgAId, job4Res.id]
     );

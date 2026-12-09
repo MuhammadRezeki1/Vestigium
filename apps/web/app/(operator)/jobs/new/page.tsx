@@ -66,6 +66,17 @@ interface StopFormItem {
   lng: number | null;
 }
 
+function withPickupCargo(stops: StopFormItem[]): StopFormItem[] {
+  let pickupCargo = '';
+  return stops.map((stop) => {
+    if (stop.stopType === 'pickup') {
+      pickupCargo = stop.itemsDescription || '';
+      return stop;
+    }
+    return { ...stop, itemsDescription: pickupCargo };
+  });
+}
+
 export default function NewJobPage() {
   const confirm = useConfirm();
   const router = useRouter();
@@ -114,6 +125,7 @@ export default function NewJobPage() {
   const [activeStopIndex, setActiveStopIndex] = useState<number>(0);
 
   const [stops, setStops] = useState<StopFormItem[]>([]);
+  const displayStops = withPickupCargo(stops);
 
   // Ref wrappers to avoid stale closure
   const activeStopIndexRef = useRef(activeStopIndex);
@@ -295,7 +307,7 @@ export default function NewJobPage() {
       sequenceNo: nextSeq,
       stopType: type,
       address: '',
-      itemsDescription: stops[0]?.itemsDescription || '',
+      itemsDescription: type === 'pickup' ? '' : undefined,
       lat: null,
       lng: null,
     };
@@ -316,7 +328,7 @@ export default function NewJobPage() {
       sequenceNo: nextSeq,
       stopType: stopType,
       address: address || `Titik ${stopType === 'pickup' ? 'Pickup' : 'Dropoff'} #${nextSeq}`,
-      itemsDescription: stops[0]?.itemsDescription || '',
+      itemsDescription: stopType === 'pickup' ? '' : undefined,
       lat: lat ?? null,
       lng: lng ?? null,
     };
@@ -340,6 +352,7 @@ export default function NewJobPage() {
   };
 
   const handleUpdateStopField = (index: number, field: keyof StopFormItem, value: any) => {
+    if (field === 'itemsDescription' && stops[index]?.stopType === 'dropoff') return;
     if (index === 0 && field === 'stopType' && value !== 'pickup') {
       toastError('Titik pertama harus pickup.');
       return;
@@ -410,7 +423,7 @@ export default function NewJobPage() {
         title: title.trim(),
         customerId: customerId ? customerId : null,
         plannedDate: plannedDate,
-        stops: stops.map((s, idx) => ({
+        stops: displayStops.map((s, idx) => ({
           sequenceNo: idx + 1,
           stopType: s.stopType,
           address: s.address.trim(),
@@ -709,7 +722,7 @@ export default function NewJobPage() {
               </div>
             </CardHeader>
             <CardContent className="pt-4 space-y-3">
-              {stops.map((stop, idx) => {
+              {displayStops.map((stop, idx) => {
                 const isActive = idx === activeStopIndex;
                 return (
                   <div
@@ -813,16 +826,22 @@ export default function NewJobPage() {
                         />
                       </div>
 
-                      {/* Deskripsi Muatan / Barang */}
+                      {/* Muatan dropoff selalu mengikuti pickup sebelumnya. */}
                       <div className="bg-slate-900/80 p-2.5 rounded-lg border border-slate-700/80 space-y-1.5">
                         <div className="flex items-center justify-between">
                           <label className="text-[11px] font-semibold text-amber-400 flex items-center gap-1">
                             <Package className="w-3.5 h-3.5 text-amber-400" />
                             <span>Deskripsi Barang / Muatan:</span>
                           </label>
-                          <span className="text-[10px] text-slate-400">Pilih atau Ketik Bebas</span>
+                          <span className="text-[10px] text-slate-400">{stop.stopType === 'pickup' ? 'Pilih atau Ketik Bebas' : 'Otomatis dari pickup sebelumnya'}</span>
                         </div>
 
+                        {stop.stopType === 'dropoff' ? (
+                          <p className="rounded-md border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-slate-200">
+                            {stop.itemsDescription || 'Isi muatan pada pickup sebelumnya'}
+                          </p>
+                        ) : (
+                        <>
                         {/* Dropdown pilihan komoditas */}
                         <div className="flex items-center gap-1.5">
                           <select
@@ -867,6 +886,8 @@ export default function NewJobPage() {
                             </Button>
                           )}
                         </div>
+                        </>
+                        )}
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
@@ -921,7 +942,7 @@ export default function NewJobPage() {
             </CardHeader>
             <CardContent className="pt-4">
               <StopPickerMap
-                stops={stops}
+                stops={displayStops}
                 activeStopIndex={activeStopIndex}
                 onSelectLocation={handleSelectLocation}
                 onSelectActiveIndex={setActiveStopIndex}

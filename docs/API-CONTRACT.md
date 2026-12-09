@@ -59,7 +59,7 @@ Koneksi WAHA dikelola dari menu Koneksi AI & WhatsApp (`/integrations`) oleh Adm
 | `GET /jobs/:id` | Sesuai ownership | detail stop, assignment, status. |
 | `PATCH /jobs/:id` | Admin/Operator saat draft/scheduled | edit dengan `version`/If-Match untuk konflik; penggantian seluruh stop hanya sebelum trip dan tanpa event/upload stop. |
 | `POST /jobs/:id/stops` | Admin/Operator; draft/scheduled sebelum trip | Tambah stop nomor berikutnya; pickup tetap #1, minimal satu dropoff pada rute yang disimpan. Validasi DTO dan state DB dalam transaksi. |
-| `PATCH/DELETE /jobs/:id/stops/:stopId` | Admin/Operator; draft/scheduled sebelum trip | Ubah tipe/alamat/lokasi/muatan atau hapus stop pending. Hapus menomori ulang secara transaksional dan hanya berhasil bila tetap ada pickup #1, dropoff, minimal dua stop. Stop/job dengan event, upload bukti atau trip historis tidak diubah; ID di luar organisasi `404`, state/rute tak valid `422`. |
+| `PATCH/DELETE /jobs/:id/stops/:stopId` | Admin/Operator; draft/scheduled sebelum trip | Ubah tipe/alamat/lokasi/muatan pickup atau hapus stop pending. Muatan dropoff selalu dihitung dari pickup terdekat sebelumnya; nilai muatan dropoff pada request diabaikan. Hapus menomori ulang dan menyinkronkan muatan secara transaksional; rute harus tetap memiliki pickup #1, dropoff, minimal dua stop. Stop/job dengan event, upload bukti atau trip historis tidak diubah; ID di luar organisasi `404`, state/rute tak valid `422`. |
 | `POST /jobs/:id/schedule` | Admin/Operator | validasi pickup pertama, minimal satu dropoff, tanggal dan waktu; draft → scheduled. |
 | `POST /jobs/:id/assignments` | Admin/Operator | `{driverMembershipId,vehicleId}`; menolak `409 CONFLICT` bila masih ada assignment aktif. Assignment lama harus dibatalkan lewat aksi beralasan. |
 | `POST /assignments/:id/cancel` | Admin/Operator | `{reason}` 3–500 karakter; hanya `assigned`/`accepted`; `in_progress` harus abort trip dulu. Menulis `cancel_reason` + `assignment_events`. |
@@ -132,7 +132,7 @@ Namespace/path `/ws`; sesi sama dengan API dan `CORS_ALLOWED_ORIGINS`; otorisasi
 
 **Create job** `POST /api/v1/jobs`:
 
-`stops` harus memiliki minimal dua elemen, dimulai `pickup`, memuat sekurangnya satu `dropoff`, dan `sequenceNo` berurutan mulai 1. Aturan sama berlaku saat `PATCH /jobs/:id` mengganti seluruh stop; `POST /jobs/:id/stops` hanya dapat menambah nomor berikutnya dan stop pertama wajib pickup. `PATCH/DELETE /jobs/:id/stops/:stopId` menjaga rute valid, menolak trip historis serta event/upload terkait, dan menaikkan versi job secara transaksional. `POST /jobs/:id/schedule` memeriksa rute lagi di DB. `POST /jobs/:id/assignments` hanya menerima kendaraan `available`, termasuk ketika request dikirim tanpa UI.
+`stops` harus memiliki minimal dua elemen, dimulai `pickup`, memuat sekurangnya satu `dropoff`, dan `sequenceNo` berurutan mulai 1. Aturan sama berlaku saat `PATCH /jobs/:id` mengganti seluruh stop; `POST /jobs/:id/stops` hanya dapat menambah nomor berikutnya dan stop pertama wajib pickup. `itemsDescription` pada pickup menjadi sumber muatan untuk setiap dropoff berikutnya hingga pickup berikutnya; API mengabaikan nilai `itemsDescription` dropoff dari klien dan menyimpan salinan yang dihitung server. Perubahan muatan pickup, jenis stop, penambahan, penghapusan, atau penggantian rute menyinkronkan salinan dropoff dalam transaksi. `PATCH/DELETE /jobs/:id/stops/:stopId` menjaga rute valid, menolak trip historis serta event/upload terkait, dan menaikkan versi job secara transaksional. `POST /jobs/:id/schedule` memeriksa rute lagi di DB. `POST /jobs/:id/assignments` hanya menerima kendaraan `available`, termasuk ketika request dikirim tanpa UI.
 
 ```json
 {
@@ -140,7 +140,7 @@ Namespace/path `/ws`; sesi sama dengan API dan `CORS_ALLOWED_ORIGINS`; otorisasi
   "plannedDate": "2026-11-16", "customerId": null,
   "stops": [
     {"sequenceNo":1,"stopType":"pickup","address":"Gudang Demo","latitude":-6.21,"longitude":106.82,"windowStartAt":"2026-11-16T01:00:00Z","windowEndAt":"2026-11-16T02:00:00Z","itemsDescription":"50 Karton Minuman Segar"},
-    {"sequenceNo":2,"stopType":"dropoff","address":"Toko Demo","latitude":-6.18,"longitude":106.85,"windowStartAt":"2026-11-16T02:00:00Z","windowEndAt":"2026-11-16T04:00:00Z","itemsDescription":"50 Karton Minuman Segar (Dropoff Toko)"}
+    {"sequenceNo":2,"stopType":"dropoff","address":"Toko Demo","latitude":-6.18,"longitude":106.85,"windowStartAt":"2026-11-16T02:00:00Z","windowEndAt":"2026-11-16T04:00:00Z"}
   ]
 }
 ```

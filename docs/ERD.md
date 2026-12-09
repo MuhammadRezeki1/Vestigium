@@ -80,7 +80,7 @@ Kunci unik `report_runs(schedule_id,scheduled_for)` menjadikan satu eksekusi log
 ## Keputusan relasi penting
 
 - `trips` menyimpan snapshot `vehicle_id` dan `driver_membership_id`, tetapi FK gabungan ke assignment memaksa kesesuaian saat dibuat. Reassign menghasilkan assignment baru.
-- `job_stops.address_snapshot` adalah fakta historis order; perubahan alamat customer tidak mengubah order lampau. `job_stops.items_description` mendokumentasikan komoditas/barang yang dipickup atau didropoff pada titik tersebut.
+- `job_stops.address_snapshot` adalah fakta historis order; perubahan alamat customer tidak mengubah order lampau. `job_stops.items_description` diisi operator pada pickup; nilai dropoff adalah salinan pickup terdekat sebelumnya dalam urutan stop. API menyinkronkan salinan dalam transaksi saat rute berubah, sehingga semua pembaca memakai nilai yang sama.
 - `gps_points` adalah log immutable; posisi terakhir dihitung dari titik paling baru yang diterima, bukan kolom sumber pada `vehicles`.
 - `report_deliveries.phone_e164_snapshot` menyimpan tujuan pengiriman saat itu, terpisah dari nomor pengguna terkini.
 

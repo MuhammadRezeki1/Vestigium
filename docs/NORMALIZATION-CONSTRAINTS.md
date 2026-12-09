@@ -7,6 +7,7 @@ Model transaksi ditargetkan **3NF**: satu fakta per kolom, satu entity per tabel
 | Keputusan yang tampak duplikat | Alasan dan penjaga integritas |
 | --- | --- |
 | `job_stops.address_snapshot` | Snapshot alamat saat order disahkan. Customer berubah tidak mengubah histori. |
+| `job_stops.items_description` pada dropoff | Salinan turunan dari pickup terdekat sebelumnya untuk pembacaan rute yang konsisten. API menghitung ulang dalam transaksi ketika pickup/rute berubah; kolom dropoff bukan input independen. |
 | `trips.vehicle_id`, `driver_membership_id` di samping `assignment_id` | Snapshot identitas saat trip mulai + indeks satu trip terbuka. FK gabungan menjamin sama dengan assignment; assignment historis tidak diubah. |
 | `jobs.status` dan `job_stops.status` serta `stop_events` | Status kini untuk query operasional; event append-only untuk jejak. Ubah status dan tambah event dalam satu transaksi. |
 | `report_deliveries.phone_e164_snapshot` | Alamat kirim historis meskipun profil pengguna berganti. |

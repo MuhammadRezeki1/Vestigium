@@ -223,14 +223,15 @@ export default function JobDetailPage() {
         sequenceNo: nextSeq,
         stopType: newStopType,
         address: newStopAddress.trim(),
-        itemsDescription: newStopItemsDescription.trim() || undefined,
+        itemsDescription: newStopType === 'pickup' ? newStopItemsDescription.trim() || undefined : undefined,
         latitude: newStopLat,
         longitude: newStopLng,
       };
 
       if (editingStopId) {
         const checked = UpdateJobStopSchema.safeParse({ stopType: newStopType, address: payload.address,
-          itemsDescription: payload.itemsDescription ?? null, latitude: newStopLat, longitude: newStopLng });
+          itemsDescription: newStopType === 'pickup' ? payload.itemsDescription ?? null : undefined,
+          latitude: newStopLat, longitude: newStopLng });
         if (!checked.success) throw new Error(checked.error.issues[0]?.message || 'Data stop tidak valid.');
         await apiFetch(`/jobs/${id}/stops/${editingStopId}`, { method: 'PATCH', body: JSON.stringify(checked.data) });
       } else {
@@ -289,6 +290,13 @@ export default function JobDetailPage() {
       await load();
     } catch (err: any) { toastError(err.message || 'Gagal menghapus titik.'); }
   };
+
+  const editedStopSequence = editingStopId
+    ? job?.stops?.find((stop: any) => stop.id === editingStopId)?.sequenceNo
+    : (job?.stops?.length || 0) + 1;
+  const cargoPickup = [...(job?.stops || [])]
+    .filter((stop: any) => stop.stopType === 'pickup' && stop.sequenceNo < editedStopSequence)
+    .sort((a: any, b: any) => b.sequenceNo - a.sequenceNo)[0];
 
   if (isLoading) {
     return (
@@ -724,9 +732,15 @@ export default function JobDetailPage() {
                     <Package className="w-3.5 h-3.5 text-amber-400" />
                     <span>Deskripsi Barang / Muatan:</span>
                   </label>
-                  <span className="text-[10px] text-slate-400">Pilih / Ketik Kustom</span>
+                  <span className="text-[10px] text-slate-400">{newStopType === 'pickup' ? 'Pilih / Ketik Kustom' : 'Otomatis dari pickup sebelumnya'}</span>
                 </div>
 
+                {newStopType === 'dropoff' ? (
+                  <p className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200">
+                    {cargoPickup?.itemsDescription || 'Pickup sebelumnya belum memiliki muatan'}
+                  </p>
+                ) : (
+                <>
                 <div className="flex items-center gap-1.5">
                   <select
                     value={cargoOptions.includes(newStopItemsDescription) ? newStopItemsDescription : ''}
@@ -765,6 +779,8 @@ export default function JobDetailPage() {
                     </Button>
                   )}
                 </div>
+                </>
+                )}
               </div>
 
               {/* Preset Hubs Quick Pick */}
