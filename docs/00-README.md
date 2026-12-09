@@ -34,6 +34,7 @@ Buka ZIP, lalu baca berurutan `PRD.md` → `SCOPE-ACCEPTANCE.md` → `ARCHITECTU
 | `TRACEABILITY.md` | Jejak FR → API → tabel → layar → pengujian. |
 | `MIGRATION-PLAN.md` | Urutan migrasi dan SQL constraint representatif. |
 | `DEMO-SEED.md` | Dataset fiktif, skenario demo, dan expected result. |
+| `MANUAL-ROLE-SIMULATION.md` | Satu alur uji manual Admin, Operator, Driver, dan Viewer pada deployment aktif. |
 | `AGENTS.md` | Aturan operasional AI di repository proyek. |
 | `SKILL.md` | Prosedur singkat AI yang menunjuk spesifikasi kanonis. |
 
