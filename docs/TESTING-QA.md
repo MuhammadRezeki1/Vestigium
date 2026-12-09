@@ -19,6 +19,7 @@
 | QA-MANUAL-01 | Admin mengganti nomor penerima menjadi nomor E.164 yang telah menyetujui, lalu mencatat izin baru | Nomor tersimpan pada user; izin lama berhenti; izin baru hanya untuk nomor yang identik dengan profil dan membership yang ada dalam jadwal. |
 | QA-MANUAL-02 | Operator/Admin mengirim laporan manual `today` ke satu penerima | Tepat satu delivery dibuat, caption tebal dan PDF memakai snapshot/run sama, status submit dibedakan dari delivered; data tugas/insiden hari berjalan muncul sesuai periode snapshot. |
 | QA-MANUAL-03 | Admin membuka Integrasi saat WAHA `WORKING` dan provider AI aktif | Nomor pengirim, provider, dan model tampil; API key tidak pernah dibalas. |
+| QA-MANUAL-04 | ACK WAHA lebih cepat dari penyimpanan message ID; Admin klik Perbarui WA | API membaca pesan yang sama dari WAHA tanpa resend; hanya delivery organisasi sesi yang berubah ke status ACK yang lebih tinggi, dengan event audit. |
 
 ### Uji manual mandiri di deployment
 
@@ -27,7 +28,7 @@
 3. Login sebagai Driver yang memiliki trip aktif, buka tugasnya, laporkan satu insiden ringan berlabel uji, lalu buka akun Operator untuk memastikan insiden muncul di antrean. Gunakan status insiden sebenarnya; jangan menganggap notifikasi UI sebagai bukti WA terkirim.
 4. Untuk menuntaskan dropoff uji, unggah bukti gambar yang jelas bertanda **SIMULASI** melalui alur bukti stop, selesaikan stop, lalu akhiri trip sebagai `completed`. Pastikan semua stop `completed` dan job `completed` pada detail tugas.
 5. Login Admin/Operator, buka **Laporan**, pilih tepat satu penerima opt-in pada jadwal, lalu klik **Kirim PDF + WA** dan konfirmasi. Pengiriman manual memakai hari lokal berjalan; jadwal otomatis memakai hari sebelumnya.
-6. Di **Riwayat Laporan**, unduh PDF dan bandingkan tanggal, jumlah tugas selesai, serta insiden dengan caption WhatsApp. Status `diajukan` belum berarti `diterima`; tunggu status webhook `dikirim`, `diterima`, atau `dibaca` bila provider menyediakannya. Jangan menekan kirim ulang bila status masih ambigu.
+6. Di **Riwayat Laporan**, unduh PDF dan bandingkan tanggal, jumlah tugas selesai, serta insiden dengan caption WhatsApp. Status `diajukan` belum berarti `diterima`; klik **Perbarui WA** untuk membaca status provider tanpa mengirim ulang. Tunggu status `dikirim`, `diterima`, atau `dibaca` bila provider menyediakannya. Jangan menekan kirim ulang bila status masih ambigu.
 
 ## Registrasi armada (FR-02A)
 

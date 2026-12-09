@@ -82,7 +82,11 @@ QR pairing tersedia langsung di menu Koneksi AI & WhatsApp Admin FleetOps melalu
 
 Saat sesi `WORKING`, menu Admin menampilkan nomor pengirim dari metadata sesi WAHA. Key WAHA tidak ditampilkan. Caption WAHA memakai format tebal WhatsApp untuk judul, periode, ringkasan, tugas selesai, insiden terbuka, perhatian, dan kualitas GPS; angka dan detail diambil dari `summary_snapshot` yang juga dipakai merender PDF. Tugas yang selesai dalam periode disertakan pada tabel PDF walau tanggal rencananya lebih awal; metrik tugas dibuat tetap dihitung dari waktu pembuatan yang sebenarnya. Pada run manual hari berjalan, deadline hanya dianggap terlambat bila sudah lewat saat snapshot dibuat. Adapter menyalakan presence `typing` secara singkat sebelum `/api/sendFile` dan mematikannya setelah submit; presence opsional dan bukan bukti pesan terkirim. Tidak ada klaim untuk menghindari deteksi otomatis platform.
 
+Kartu PDF "Tugas Selesai" menampilkan jumlah selesai dan jumlah tugas baru sebagai dua metrik terpisah. Penyelesaian tugas yang dibuat atau direncanakan pada hari lain tidak dijadikan rasio terhadap tugas baru hari ini. Label waktu pembuatan PDF netral sehingga berlaku untuk run otomatis dan manual.
+
 Pengiriman manual dari halaman Laporan memilih tepat satu penerima yang telah opt-in. Periode default `today` memuat hari lokal berjalan hingga snapshot dibuat agar operator dapat menguji tugas/insiden terkini; `previous_day` tersedia untuk pemeriksaan periode harian reguler. Jadwal otomatis tetap memakai hari kalender sebelumnya dalam zona IANA. PDF dan caption selalu berasal dari snapshot run yang sama; `submitted` tetap belum berarti `delivered`.
+
+ACK WAHA dapat tiba sebelum ID respons `/api/sendFile` tersimpan pada delivery. Sesudah submit manual, API mencoba membaca status pesan berdasarkan ID tanpa mengunduh media. Tombol **Perbarui WA** pada riwayat mengulang pembacaan status itu untuk delivery yang masih ambigu, dengan verifikasi tenant, ID pesan, `fromMe`, dan transisi status monoton dalam transaksi. Pembacaan status tidak mengirim pesan ulang.
 
 ## Penanganan kegagalan yang eksplisit
 

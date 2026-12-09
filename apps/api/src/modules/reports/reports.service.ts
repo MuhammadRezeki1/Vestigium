@@ -1,6 +1,7 @@
 import {
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { DatabaseService } from '../../common/database.service.js';
@@ -355,6 +356,73 @@ export class ReportsService {
     return { data: res.rows };
   }
 
+  async reconcileWahaRun(membership: AuthenticatedMembership, runId: string) {
+    if (config.WA_PROVIDER !== 'waha' || !config.WAHA_BASE_URL || !config.WAHA_API_KEY) {
+      throw new ServiceUnavailableException({ code: 'WAHA_NOT_CONFIGURED', message: 'WAHA tidak dikonfigurasi' });
+    }
+    const run = await this.db.query('SELECT id FROM report_runs WHERE id = $1 AND organization_id = $2', [runId, membership.organizationId]);
+    if (!run.rowCount) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Laporan tidak ditemukan' });
+    const pending = await this.db.query(
+      `SELECT id, wa_message_id FROM report_deliveries
+       WHERE run_id = $1 AND organization_id = $2 AND wa_message_id IS NOT NULL
+         AND status IN ('submitted','sent','uncertain')`,
+      [runId, membership.organizationId]
+    );
+    const ranks: Record<string, number> = { pending: 0, uncertain: 1, submitted: 1, sent: 3, failed: 3.5, delivered: 4, read: 5 };
+    const ackStatuses: Record<string, string> = { ERROR: 'failed', SERVER: 'sent', DEVICE: 'delivered', READ: 'read', PLAYED: 'read' };
+    let checked = 0;
+    let updated = 0;
+    for (const delivery of pending.rows) {
+      let message: { id?: unknown; fromMe?: unknown; ackName?: unknown };
+      try {
+        const response = await fetch(
+          `${config.WAHA_BASE_URL.replace(/\/$/, '')}/api/${encodeURIComponent(config.WAHA_SESSION)}/chats/all/messages/${encodeURIComponent(delivery.wa_message_id)}?downloadMedia=false`,
+          { headers: { 'X-Api-Key': config.WAHA_API_KEY }, signal: AbortSignal.timeout(8000), cache: 'no-store' }
+        );
+        if (!response.ok) continue;
+        message = await response.json() as typeof message;
+      } catch { continue; }
+      if (message.id !== delivery.wa_message_id || message.fromMe !== true || typeof message.ackName !== 'string') continue;
+      checked++;
+      const nextStatus = ackStatuses[message.ackName];
+      if (!nextStatus) continue;
+      const changed = await this.db.withTransaction(async (client) => {
+        const current = await client.query(
+          `SELECT id, status, wa_message_id FROM report_deliveries
+           WHERE id = $1 AND run_id = $2 AND organization_id = $3 FOR UPDATE`,
+          [delivery.id, runId, membership.organizationId]
+        );
+        const row = current.rows[0];
+        if (!row || row.wa_message_id !== delivery.wa_message_id || ranks[nextStatus] <= ranks[row.status]) return false;
+        await client.query(
+          `UPDATE report_deliveries SET status = $2,
+           sent_at = CASE WHEN $2 IN ('sent','delivered','read') THEN COALESCE(sent_at, now()) ELSE sent_at END,
+           delivered_at = CASE WHEN $2 IN ('delivered','read') THEN COALESCE(delivered_at, now()) ELSE delivered_at END,
+           updated_at = now() WHERE id = $1 AND organization_id = $3`,
+          [row.id, nextStatus, membership.organizationId]
+        );
+        await client.query(
+          `INSERT INTO report_delivery_events (organization_id, delivery_id, provider, wa_message_id, from_status, to_status)
+           VALUES ($1,$2,'waha',$3,$4,$5)`,
+          [membership.organizationId, row.id, delivery.wa_message_id, row.status, nextStatus]
+        );
+        await client.query(
+          `UPDATE report_runs rr SET status = CASE
+             WHEN EXISTS (SELECT 1 FROM report_deliveries d WHERE d.run_id = rr.id AND d.status IN ('pending','submitted','sent','uncertain')) THEN rr.status
+             WHEN EXISTS (SELECT 1 FROM report_deliveries d WHERE d.run_id = rr.id AND d.status = 'failed')
+               AND EXISTS (SELECT 1 FROM report_deliveries d WHERE d.run_id = rr.id AND d.status IN ('delivered','read')) THEN 'partial_failed'
+             WHEN EXISTS (SELECT 1 FROM report_deliveries d WHERE d.run_id = rr.id AND d.status IN ('delivered','read')) THEN 'completed'
+             ELSE 'failed' END, updated_at = now()
+           WHERE rr.id = $1 AND rr.organization_id = $2 AND rr.status IN ('generated','partial_failed','failed')`,
+          [runId, membership.organizationId]
+        );
+        return true;
+      });
+      if (changed) updated++;
+    }
+    return { checked, updated };
+  }
+
   private previousDayPeriod(timezone: string) {
     const today = todayInZone(timezone);
     const localDate = addLocalDays(today, -1);
@@ -451,6 +519,11 @@ export class ReportsService {
         snapshot,
         processingToken
       );
+
+      if (config.WA_PROVIDER === 'waha') {
+        try { await this.reconcileWahaRun(membership, runId); }
+        catch { /* Provider status can be checked later without resending the PDF. */ }
+      }
 
       const delivery = await this.db.query(
         `SELECT status FROM report_deliveries

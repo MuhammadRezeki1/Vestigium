@@ -29,6 +29,7 @@ export default function OperatorReportsPage() {
   const [runs, setRuns] = useState<any[]>([]);
   const [members, setMembers] = useState<any[]>([]);
   const [isExecutingTest, setIsExecutingTest] = useState(false);
+  const [reconcilingRunId, setReconcilingRunId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
   const [selectedRecipient, setSelectedRecipient] = useState<Record<string, string>>({});
@@ -107,6 +108,20 @@ export default function OperatorReportsPage() {
     } finally {
       setIsCreating(false);
     }
+  };
+
+  const reconcileRun = async (runId: string) => {
+    setReconcilingRunId(runId);
+    try {
+      const result = await apiFetch<{ checked: number; updated: number }>(`/report-runs/${runId}/reconcile`, { method: 'POST' });
+      await loadData();
+      successToastReconcile(result);
+    } catch (err: any) { toastError(err.message || 'Gagal memperbarui status WhatsApp'); }
+    finally { setReconcilingRunId(null); }
+  };
+
+  const successToastReconcile = (result: { checked: number; updated: number }) => {
+    toastSuccess(result.updated > 0 ? 'Status WhatsApp diperbarui dari WAHA.' : result.checked > 0 ? 'Status WhatsApp sudah sesuai dengan WAHA.' : 'Status provider belum tersedia. Jangan kirim ulang saat status masih ambigu.');
   };
 
   const toggleWeekday = (day: number) => {
@@ -379,6 +394,7 @@ export default function OperatorReportsPage() {
                       {new Date(r.created_at).toLocaleString('id-ID')}
                     </TableCell>
                     <TableCell className="text-right">
+                      {(Number(r.submitted_deliveries || 0) + Number(r.sent_deliveries || 0) + Number(r.uncertain_deliveries || 0) > 0) && <button type="button" disabled={reconcilingRunId === r.id} onClick={() => void reconcileRun(r.id)} className="mr-2 rounded border border-slate-600 px-2 py-1 text-xs text-amber-300 disabled:opacity-50">{reconcilingRunId === r.id ? 'Memeriksa...' : 'Perbarui WA'}</button>}
                       <a
                         href={`/api/v1/report-runs/${r.id}/pdf`}
                         target="_blank"

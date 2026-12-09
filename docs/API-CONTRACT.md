@@ -109,6 +109,7 @@ Contoh GPS: `POST /trips/UUID/gps-points` dengan body `{"samples":[{"sampleId":"
 | `PATCH /report-schedules/:id` | Admin/Operator | ubah hari/jam/penerima atomik; hasil `nextRunAt`. |
 | `POST /report-schedules/:id/test` | Admin/Operator | `{recipientMembershipId,period?:'today'|'previous_day'}`; default `today`. Hanya satu penerima aktif, opt-in, dan nomornya cocok. Membuat PDF dan ringkasan WA dari snapshot periode yang sama, mengembalikan `runId`, `deliveryStatus`, `localDate`; tidak mengganggu run reguler. Pengiriman ini nyata saat provider WAHA aktif. |
 | `GET /report-runs?from=&to=` | Admin/Operator/Viewer | Status run, snapshot, dan hitungan delivery terpisah: `submitted_deliveries`, `sent_deliveries`, `delivered_deliveries`, `read_deliveries`, `failed_deliveries`, `uncertain_deliveries`. `submitted` tidak ditampilkan sebagai delivered. |
+| `POST /report-runs/:id/reconcile` | Admin/Operator | Baca `ackName` pesan WAHA yang sudah punya ID dan masih `submitted/sent/uncertain`; cocokkan ID dan `fromMe`, lalu naikkan status secara monoton dengan event audit. Tidak mengirim pesan baru. Hasil `{checked,updated}`. |
 | `GET /report-runs/:id/pdf` | Admin/Operator/Viewer | URL sementara/stream terotorisasi, audit akses. |
 | `POST /report-deliveries/:id/retry` | Admin/Operator | hanya status gagal/pasti belum terkirim; cek status provider untuk keadaan ambigu. |
 | `GET /whatsapp/webhook` dan `POST /whatsapp/webhook` | Meta | verifikasi subscription/tanda tangan dan update status message secara idempotent. |

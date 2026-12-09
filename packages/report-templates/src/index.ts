@@ -237,7 +237,7 @@ export function renderReportHtml(data: ReportSummarySnapshot): string {
     <div>
       <h1>${data.organizationName} — Laporan Operasi Armada</h1>
       <div class="meta">
-        Periode: ${data.localDate} (00:00 - 23:59 ${data.timezone}) &bull; Dibuat Otomatis pada ${new Date(data.generatedAt).toLocaleString('id-ID', { timeZone: data.timezone })}
+        Periode: ${data.localDate} (00:00 - 23:59 ${data.timezone}) &bull; Dibuat pada ${new Date(data.generatedAt).toLocaleString('id-ID', { timeZone: data.timezone })}
       </div>
     </div>
     <div>${demoBadge}</div>
@@ -250,7 +250,8 @@ export function renderReportHtml(data: ReportSummarySnapshot): string {
     </div>
     <div class="card">
       <div class="label">Tugas Selesai</div>
-      <div class="value">${data.metrics.jobsCompleted} / ${data.metrics.jobsCreated}</div>
+      <div class="value">${data.metrics.jobsCompleted}</div>
+      <div class="label">${data.metrics.jobsCreated} tugas baru dalam periode</div>
     </div>
     <div class="card">
       <div class="label">Jarak Terekam (GPS)</div>
@@ -347,6 +348,6 @@ export async function renderReportPdf(html: string): Promise<Buffer> {
 
 export function formatWhatsAppMessage(data: ReportSummarySnapshot): string {
   const attentionCount = data.metrics.openIncidents + data.metrics.jobsOverdue + data.metrics.jobsFailed;
-  return `Yth. Tim Operasional ${data.organizationName}, laporan armada untuk ${data.localDate} (${data.timezone}) telah tersedia. Tugas selesai ${data.metrics.jobsCompleted}/${data.metrics.jobsCreated}, tugas perlu perhatian ${attentionCount}, kendaraan beroperasi ${data.metrics.activeVehicles}/${data.metrics.registeredVehicles}, jarak GPS terekam ${data.metrics.recordedDistanceKm.toFixed(1)} km. Rincian dan catatan kelengkapan data terlampir pada PDF. Laporan otomatis dibuat ${new Date(data.generatedAt).toLocaleTimeString('id-ID', { timeZone: data.timezone })}. — FleetOps`;
+  return `Yth. Tim Operasional ${data.organizationName}, laporan armada untuk ${data.localDate} (${data.timezone}) telah tersedia. Tugas selesai ${data.metrics.jobsCompleted}, tugas baru ${data.metrics.jobsCreated}, tugas perlu perhatian ${attentionCount}, kendaraan beroperasi ${data.metrics.activeVehicles}/${data.metrics.registeredVehicles}, jarak GPS terekam ${data.metrics.recordedDistanceKm.toFixed(1)} km. Rincian dan catatan kelengkapan data terlampir pada PDF. Laporan dibuat ${new Date(data.generatedAt).toLocaleTimeString('id-ID', { timeZone: data.timezone })}. — FleetOps`;
 }
 

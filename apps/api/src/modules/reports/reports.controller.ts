@@ -4,6 +4,7 @@ import {
   Post,
   Patch,
   Param,
+  ParseUUIDPipe,
   Body,
   Query,
   Req,
@@ -78,6 +79,13 @@ export class ReportsController {
   ) {
     const result = await this.reportsService.listRuns(req.membership!, { from, to });
     return result;
+  }
+
+  @Post('report-runs/:id/reconcile')
+  @Roles(RoleCode.ADMIN, RoleCode.OPERATOR)
+  @HttpCode(200)
+  async reconcileRun(@Req() req: FleetOpsRequest, @Param('id', ParseUUIDPipe) runId: string) {
+    return { data: await this.reportsService.reconcileWahaRun(req.membership!, runId) };
   }
 
   @Get('report-runs/:id/pdf')
