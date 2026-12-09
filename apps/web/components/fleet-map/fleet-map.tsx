@@ -70,10 +70,23 @@ const VEHICLE_COLORS = {
 
 const ROUTE_COLORS = ['#0ea5e9', '#a855f7', '#e11d48', '#16a34a', '#ea580c', '#0891b2'];
 
-function routeColor(jobId: string) {
+function routeColorIndex(jobId: string) {
   let hash = 0;
   for (const char of jobId) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return ROUTE_COLORS[hash % ROUTE_COLORS.length];
+  return hash % ROUTE_COLORS.length;
+}
+
+function routeColorsForJobs(jobIds: string[]) {
+  const colors = new Map<string, string>();
+  const used = new Set<string>();
+  for (const jobId of [...jobIds].sort()) {
+    const start = routeColorIndex(jobId);
+    const color = [...ROUTE_COLORS.slice(start), ...ROUTE_COLORS.slice(0, start)]
+      .find((candidate) => !used.has(candidate)) || ROUTE_COLORS[start];
+    colors.set(jobId, color);
+    used.add(color);
+  }
+  return colors;
 }
 
 export function FleetMap() {
@@ -271,6 +284,7 @@ export function FleetMap() {
     for (const stop of stopList) {
       byJob.set(stop.jobId, [...(byJob.get(stop.jobId) || []), stop]);
     }
+    const jobColors = routeColorsForJobs([...byJob.keys()]);
     const routeData: Parameters<maplibregl.GeoJSONSource['setData']>[0] = {
       type: 'FeatureCollection',
       features: [...byJob.entries()].flatMap(([jobId, jobStops]) => {
@@ -280,7 +294,7 @@ export function FleetMap() {
           if (![previous.latitude, previous.longitude, stop.latitude, stop.longitude].every(Number.isFinite)) return [];
           return [{
             type: 'Feature' as const,
-            properties: { jobId, reference: stop.jobReference, from: previous.sequenceNo, to: stop.sequenceNo, color: routeColor(jobId) },
+            properties: { jobId, reference: stop.jobReference, from: previous.sequenceNo, to: stop.sequenceNo, color: jobColors.get(jobId) },
             geometry: { type: 'LineString' as const, coordinates: [[previous.longitude, previous.latitude], [stop.longitude, stop.latitude]] },
           }];
         });
@@ -306,7 +320,7 @@ export function FleetMap() {
 
     // Fit bounds hanya saat snapshot awal; event live tidak boleh menggeser peta.
     if (fitBounds && hasPoints && !selectedVehicleRef.current) {
-      map.fitBounds(bounds, { padding: 80, maxZoom: 14 });
+      map.fitBounds(bounds, { padding: { top: 170, right: 80, bottom: 80, left: 80 }, maxZoom: 14 });
     }
   };
 
