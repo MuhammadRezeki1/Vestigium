@@ -5,7 +5,8 @@
 | ID | Skenario | Hasil wajib |
 | --- | --- | --- |
 | UI-01 | Admin membuka menu Koneksi AI & WhatsApp, Operator/Viewer/Driver membuka menu masing-masing | Hanya Admin melihat tautan integrasi dan halaman pengguna; role lain tidak dapat menjalankan API Admin. QR muncul di FleetOps, bukan memerlukan dashboard WAHA. |
-| UI-02 | Konfirmasi hapus stop/pelanggan/foto/key, serta keluar dari form armada yang belum disimpan | Dialog bersama tampil di tengah, Batal/Escape tidak menjalankan mutasi; konfirmasi menjalankan aksi satu kali. |
+| UI-02 | Konfirmasi hapus stop/pelanggan/foto/key, serta keluar dari form armada yang belum disimpan | Dialog bersama tampil di tengah, Tidak/Escape tidak menjalankan mutasi; Ya menjalankan aksi satu kali. |
+| UI-03 | Klik tombol Keluar, Simpan, Hapus, Segarkan, tombol ikon, dan tautan yang tampil sebagai tombol pada Admin/Operator/Driver/Viewer | Masing-masing membuka dialog Ya/Tidak dengan pesan singkat sesuai label/konteks. Tidak/Escape mempertahankan state; Ya menjalankan aksi tepat sekali. Tombol Ya/Tidak tidak membuka dialog tambahan; aksi dengan `useConfirm` lama tidak menampilkan dua konfirmasi. |
 | USER-01 | Admin mengisi `/users/new` dengan email/nomor/role/sandi tidak valid | FE dan API menolak; tidak ada user atau membership setengah dibuat. |
 | USER-02 | Admin mendaftarkan email yang sudah ada dalam organisasi sama atau organisasi lain | API 409; sandi, nama, nomor, role, dan membership lama tidak berubah. |
 | WAHA-01 | Sesi belum `WORKING`, nomor fiktif, request provider timeout | Tidak mengklaim delivered; jadwal fiktif tidak aktif; timeout setelah request menjadi `uncertain`. |
