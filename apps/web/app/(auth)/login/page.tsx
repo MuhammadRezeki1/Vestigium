@@ -47,7 +47,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-4 relative overflow-hidden bg-slate-950">
+    <div data-confirm-skip className="min-h-screen w-full flex items-center justify-center p-4 relative overflow-hidden bg-slate-950">
       {/* Background Fleet Yard Logistics Image */}
       <div
         className="absolute inset-0 bg-cover bg-center z-0 scale-105 transform transition-transform duration-1000"
