@@ -26,6 +26,8 @@ Pakai **shadcn/ui `dashboard-01`**, sumber https://ui.shadcn.com/blocks/dashboar
 
 Nomor anggota diedit langsung pada baris Pengguna & Akses oleh Admin. Setelah simpan nomor, Admin mencatat ulang izin penerima yang telah menyetujui. Integrasi menampilkan nomor pengirim WAHA saat `WORKING` serta nama provider dan ID model AI aktif tanpa mengungkap API key. Halaman Laporan menyediakan pilihan satu penerima untuk kirim PDF dan ringkasan WA manual periode hari ini.
 
+Provider AI yang disimpan diberi label "aktif"; label berhasil diuji hanya muncul setelah endpoint uji berhasil pada sesi browser itu. Riwayat laporan menampilkan status WA secara terpisah (`diajukan`, `dikirim`, `diterima`, `dibaca`, `gagal`, atau `perlu rekonsiliasi`) agar operator tidak menyamakan submit API dengan penerimaan di ponsel.
+
 ## Halaman pengemudi
 
 `/my-jobs` menampilkan tugas miliknya saja. Detail memberi aksi terima/tolak, mulai trip, tiba, selesai/gagal, unggah bukti, akhiri trip. `/trip` menampilkan status izin GPS, koneksi, terakhir berhasil dikirim, jumlah titik tertunda, dan tombol selesai. Saat tab tersembunyi tampilkan pesan bahwa pembaruan lokasi dapat terhenti; jangan munculkan label live jika sudah stale.

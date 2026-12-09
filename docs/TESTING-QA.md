@@ -2,10 +2,6 @@
 
 ## Integrasi WAHA dan AI
 
-| QA-MANUAL-01 | Admin mengganti nomor penerima menjadi nomor E.164 yang telah menyetujui, lalu mencatat izin baru | Nomor tersimpan pada user; izin lama berhenti; izin baru hanya untuk nomor yang identik dengan profil dan membership yang ada dalam jadwal. |
-| QA-MANUAL-02 | Operator/Admin mengirim laporan manual `today` ke satu penerima | Tepat satu delivery dibuat, caption tebal dan PDF memakai snapshot/run sama, status submit dibedakan dari delivered; data tugas/insiden hari berjalan muncul sesuai periode snapshot. |
-| QA-MANUAL-03 | Admin membuka Integrasi saat WAHA `WORKING` dan provider AI aktif | Nomor pengirim, provider, dan model tampil; API key tidak pernah dibalas. |
-
 | ID | Skenario | Hasil wajib |
 | --- | --- | --- |
 | UI-01 | Admin membuka menu Koneksi AI & WhatsApp, Operator/Viewer/Driver membuka menu masing-masing | Hanya Admin melihat tautan integrasi dan halaman pengguna; role lain tidak dapat menjalankan API Admin. QR muncul di FleetOps, bukan memerlukan dashboard WAHA. |
@@ -20,6 +16,18 @@
 | AI-02 | Analisis `runId` tenant B, prompt memuat instruksi meminta rahasia | 404 untuk tenant B; prompt hanya diberi metrik agregat dan tidak ada key/PDF/nomor/koordinat. |
 | AI-03 | Rate limit 12 permintaan per jam per membership | Permintaan ke-13 ditolak 429; provider tidak dipanggil. |
 | AI-04 | Simpan key 9Router dan OpenRouter pada organisasi yang sama | Pemilihan 9Router memanggil endpoint 9Router, bukan OpenRouter; hanya satu provider aktif. |
+| QA-MANUAL-01 | Admin mengganti nomor penerima menjadi nomor E.164 yang telah menyetujui, lalu mencatat izin baru | Nomor tersimpan pada user; izin lama berhenti; izin baru hanya untuk nomor yang identik dengan profil dan membership yang ada dalam jadwal. |
+| QA-MANUAL-02 | Operator/Admin mengirim laporan manual `today` ke satu penerima | Tepat satu delivery dibuat, caption tebal dan PDF memakai snapshot/run sama, status submit dibedakan dari delivered; data tugas/insiden hari berjalan muncul sesuai periode snapshot. |
+| QA-MANUAL-03 | Admin membuka Integrasi saat WAHA `WORKING` dan provider AI aktif | Nomor pengirim, provider, dan model tampil; API key tidak pernah dibalas. |
+
+### Uji manual mandiri di deployment
+
+1. Login sebagai Admin; buka **Koneksi AI & WhatsApp**. Pastikan sesi WA `WORKING` dan nomor pengirim tampil. Pilih provider AI yang punya key sah, klik **Uji koneksi**; jika 401, perbarui key pada provider yang benar lalu uji ulang.
+2. Buka **Pengguna & Akses**, edit nomor penerima yang telah memberi persetujuan, simpan, lalu klik **Catat izin**. Perubahan nomor mengakhiri izin lama. Jangan mencatat izin atas nama penerima tanpa persetujuan yang benar.
+3. Login sebagai Driver yang memiliki trip aktif, buka tugasnya, laporkan satu insiden ringan berlabel uji, lalu buka akun Operator untuk memastikan insiden muncul di antrean. Gunakan status insiden sebenarnya; jangan menganggap notifikasi UI sebagai bukti WA terkirim.
+4. Untuk menuntaskan dropoff uji, unggah bukti gambar yang jelas bertanda **SIMULASI** melalui alur bukti stop, selesaikan stop, lalu akhiri trip sebagai `completed`. Pastikan semua stop `completed` dan job `completed` pada detail tugas.
+5. Login Admin/Operator, buka **Laporan**, pilih tepat satu penerima opt-in pada jadwal, lalu klik **Kirim PDF + WA** dan konfirmasi. Pengiriman manual memakai hari lokal berjalan; jadwal otomatis memakai hari sebelumnya.
+6. Di **Riwayat Laporan**, unduh PDF dan bandingkan tanggal, jumlah tugas selesai, serta insiden dengan caption WhatsApp. Status `diajukan` belum berarti `diterima`; tunggu status webhook `dikirim`, `diterima`, atau `dibaca` bila provider menyediakannya. Jangan menekan kirim ulang bila status masih ambigu.
 
 ## Registrasi armada (FR-02A)
 

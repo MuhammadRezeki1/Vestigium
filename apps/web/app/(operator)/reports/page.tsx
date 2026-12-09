@@ -12,6 +12,16 @@ import { useToast } from '@/components/ui/notification';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { Play, FileText, CheckCircle2, Clock, Send, Eye, Calendar, Sparkles } from 'lucide-react';
 
+function deliverySummary(run: any): string {
+  const labels: Array<[string, string]> = [
+    ['read_deliveries', 'dibaca'], ['delivered_deliveries', 'diterima'],
+    ['sent_deliveries', 'dikirim'], ['submitted_deliveries', 'diajukan'],
+    ['uncertain_deliveries', 'perlu rekonsiliasi'], ['failed_deliveries', 'gagal'],
+  ];
+  const parts = labels.filter(([key]) => Number(run[key] || 0) > 0).map(([key, label]) => `${run[key]} ${label}`);
+  return `${parts.join(' · ') || 'Belum dikirim'} / ${run.total_deliveries || 0}`;
+}
+
 export default function OperatorReportsPage() {
   const confirm = useConfirm();
   const { success: toastSuccess, error: toastError } = useToast();
@@ -363,7 +373,7 @@ export default function OperatorReportsPage() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-xs text-slate-300 font-mono">
-                      {r.successful_deliveries || 0} / {r.total_deliveries || 0} diproses (termasuk submitted)
+                      {deliverySummary(r)}
                     </TableCell>
                     <TableCell className="text-xs text-slate-400 font-mono">
                       {new Date(r.created_at).toLocaleString('id-ID')}

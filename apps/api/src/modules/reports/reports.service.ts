@@ -338,6 +338,10 @@ export class ReportsService {
         rr.generated_at, rr.created_at,
         (SELECT count(*) FROM report_deliveries rd WHERE rd.run_id = rr.id) AS total_deliveries,
         (SELECT count(*) FROM report_deliveries rd WHERE rd.run_id = rr.id AND rd.status IN ('submitted','sent','delivered','read')) AS successful_deliveries,
+        (SELECT count(*) FROM report_deliveries rd WHERE rd.run_id = rr.id AND rd.status = 'submitted') AS submitted_deliveries,
+        (SELECT count(*) FROM report_deliveries rd WHERE rd.run_id = rr.id AND rd.status = 'sent') AS sent_deliveries,
+        (SELECT count(*) FROM report_deliveries rd WHERE rd.run_id = rr.id AND rd.status = 'delivered') AS delivered_deliveries,
+        (SELECT count(*) FROM report_deliveries rd WHERE rd.run_id = rr.id AND rd.status = 'read') AS read_deliveries,
         (SELECT count(*) FROM report_deliveries rd WHERE rd.run_id = rr.id AND rd.status = 'failed') AS failed_deliveries,
         (SELECT count(*) FROM report_deliveries rd WHERE rd.run_id = rr.id AND rd.status = 'uncertain') AS uncertain_deliveries
       FROM report_runs rr
