@@ -41,3 +41,32 @@ describe('pendaftaran anggota organisasi', () => {
     expect(client.query.mock.calls.some(([sql]) => /UPDATE/i.test(sql))).toBe(false);
   });
 });
+
+describe('perubahan nomor penerima laporan', () => {
+  it('memperbarui nomor dan membatalkan izin untuk nomor lama dalam satu transaksi', async () => {
+    const client = { query: vi.fn()
+      .mockResolvedValueOnce({ rows: [{ user_id: 'user-id', phone_e164: '+628111111111' }] })
+      .mockResolvedValueOnce({ rows: [{ total: 1 }] })
+      .mockResolvedValueOnce({ rowCount: 1 })
+      .mockResolvedValueOnce({ rowCount: 1 }) };
+    const db = { withTransaction: vi.fn((callback) => callback(client)) } as unknown as DatabaseService;
+    const result = await new MembershipsController(db).updatePhone(request, 'member-id', { phoneE164: '+628122222222' });
+    expect(result.data.consentRequiresRenewal).toBe(true);
+    expect(client.query.mock.calls[0][1]).toEqual(['member-id', request.organizationId]);
+    expect(client.query.mock.calls[2][0]).toContain('UPDATE users SET phone_e164');
+    expect(client.query.mock.calls[3][0]).toContain('UPDATE report_recipients SET opted_out_at');
+    expect(client.query.mock.calls[3][1]).toEqual([request.organizationId, 'member-id', '+628122222222']);
+  });
+
+  it('menolak nomor invalid sebelum transaksi dan akun lintas organisasi', async () => {
+    const db = { withTransaction: vi.fn() } as unknown as DatabaseService;
+    await expect(new MembershipsController(db).updatePhone(request, 'member-id', { phoneE164: '08122222222' })).rejects.toMatchObject({ status: 400 });
+    expect(db.withTransaction).not.toHaveBeenCalled();
+    const client = { query: vi.fn()
+      .mockResolvedValueOnce({ rows: [{ user_id: 'user-id', phone_e164: '+628111111111' }] })
+      .mockResolvedValueOnce({ rows: [{ total: 2 }] }) };
+    db.withTransaction = vi.fn((callback) => callback(client)) as any;
+    await expect(new MembershipsController(db).updatePhone(request, 'member-id', { phoneE164: '+628122222222' })).rejects.toMatchObject({ status: 409 });
+    expect(client.query).toHaveBeenCalledTimes(2);
+  });
+});

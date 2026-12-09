@@ -80,6 +80,10 @@ Alternatif demo nyata `WA_PROVIDER=waha` memakai WAHA Core/GOWS open source. API
 
 QR pairing tersedia langsung di menu Koneksi AI & WhatsApp Admin FleetOps melalui API server yang memanggil WAHA pada jaringan privat. Hanya Admin organisasi yang diikat oleh `WAHA_MANAGER_ORG_ID` boleh meminta status, memulai ulang, dan membaca QR. Dashboard WAHA tetap dapat dipakai untuk diagnosis layanan, tetapi bukan langkah pairing utama pengguna FleetOps.
 
+Saat sesi `WORKING`, menu Admin menampilkan nomor pengirim dari metadata sesi WAHA. Key WAHA tidak ditampilkan. Caption WAHA memakai format tebal WhatsApp untuk judul, periode, ringkasan, tugas selesai, insiden terbuka, perhatian, dan kualitas GPS; angka dan detail diambil dari `summary_snapshot` yang juga dipakai merender PDF. Tugas yang selesai dalam periode disertakan pada tabel PDF walau tanggal rencananya lebih awal; metrik tugas dibuat tetap dihitung dari waktu pembuatan yang sebenarnya. Pada run manual hari berjalan, deadline hanya dianggap terlambat bila sudah lewat saat snapshot dibuat. Adapter menyalakan presence `typing` secara singkat sebelum `/api/sendFile` dan mematikannya setelah submit; presence opsional dan bukan bukti pesan terkirim. Tidak ada klaim untuk menghindari deteksi otomatis platform.
+
+Pengiriman manual dari halaman Laporan memilih tepat satu penerima yang telah opt-in. Periode default `today` memuat hari lokal berjalan hingga snapshot dibuat agar operator dapat menguji tugas/insiden terkini; `previous_day` tersedia untuk pemeriksaan periode harian reguler. Jadwal otomatis tetap memakai hari kalender sebelumnya dalam zona IANA. PDF dan caption selalu berasal dari snapshot run yang sama; `submitted` tetap belum berarti `delivered`.
+
 ## Penanganan kegagalan yang eksplisit
 
 | Tahap | Kegagalan | Tindakan |

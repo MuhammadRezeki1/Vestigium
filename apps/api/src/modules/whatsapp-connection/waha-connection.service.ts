@@ -33,16 +33,19 @@ export class WahaConnectionService {
     }
   }
 
-  async status(membership: AuthenticatedMembership): Promise<{ status: string }> {
+  async status(membership: AuthenticatedMembership): Promise<{ status: string; phoneE164: string | null }> {
     this.authorize(membership);
     const response = await this.request(`/api/sessions/${encodeURIComponent(config.WAHA_SESSION)}`);
-    if (response.status === 404) return { status: 'NOT_CREATED' };
+    if (response.status === 404) return { status: 'NOT_CREATED', phoneE164: null };
     if (!response.ok) throw new BadGatewayException('Unable to read WhatsApp session');
-    const session = await response.json() as { status?: unknown };
-    return { status: typeof session.status === 'string' && validStatuses.has(session.status) ? session.status : 'UNKNOWN' };
+    const session = await response.json() as { status?: unknown; me?: { id?: unknown } | null };
+    const status = typeof session.status === 'string' && validStatuses.has(session.status) ? session.status : 'UNKNOWN';
+    const id = typeof session.me?.id === 'string' ? session.me.id : '';
+    const phone = id.match(/^([1-9]\d{7,14})@(?:c\.us|s\.whatsapp\.net)$/)?.[1];
+    return { status, phoneE164: status === 'WORKING' && phone ? `+${phone}` : null };
   }
 
-  async connect(membership: AuthenticatedMembership): Promise<{ status: string }> {
+  async connect(membership: AuthenticatedMembership): Promise<{ status: string; phoneE164: string | null }> {
     const current = await this.status(membership);
     if (current.status === 'WORKING' || current.status === 'STARTING' || current.status === 'SCAN_QR_CODE') return current;
     let path = `/api/sessions/${encodeURIComponent(config.WAHA_SESSION)}/restart`;

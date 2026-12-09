@@ -16,6 +16,7 @@ Sukses: `{ "data": ..., "meta": ... }`. Paginated: `meta.nextCursor`, `meta.limi
 | `GET /me` | Login | user, membership organisasi aktif, role. |
 | `POST /auth/switch-organization` | Login | `organizationId` milik user; server merotasi session ID (cookie baru) dan CSRF token lama tidak berlaku. |
 | `GET/POST /memberships` | Admin (POST); GET Admin/Operator/Viewer | POST membuat akun dan membership dalam satu transaksi. Payload `{name,email,password,phone?,roleCode}`; nama 2-120 karakter, email valid dan unik global, password 8-128 karakter, nomor opsional E.164, role admin/operator/driver/viewer. Email terdaftar menghasilkan 409 tanpa mengubah akun lama; payload tidak valid 400. |
+| `PATCH /memberships/:id/phone` | Admin | `{phoneE164}` E.164; ID dan organisasi berasal dari membership sesi. Ubah nomor user dan opt-out izin laporan untuk nomor lama dalam satu transaksi. Akun dengan membership lintas organisasi ditolak 409. Respons `{id,phoneE164,consentRequiresRenewal}`. |
 | `GET /vehicles?search=` | Admin/Operator/Viewer | Pencarian kode/plat di server, hanya organisasi sesi. Daftar memuat profil, `poolLocation`, `poolLatitude`, `poolLongitude`, dan `primaryPhotoUrl`; tanpa nomor rangka/mesin. Titik pool statis bukan posisi GPS. |
 | `POST /vehicles` | Admin/Operator | JSON tanpa foto atau multipart (`photos` maksimal 6, `photoAngles` JSON array, `primaryPhotoIndex` opsional). Field: `code`, `plateNumber?`, `vehicleType?`, `brand?`, `model?`, `productionYear?`, `chassisNumber?`, `engineNumber?`, `capacityValue?` + `capacityUnit?`, `poolLocation?`, `poolLatitude?` + `poolLongitude?`, `initialOdometer?` + `odometerUnit?`, `operationalNotes?`, `registrationExpiresOn?`, `inspectionExpiresOn?`, `insuranceExpiresOn?`. Koordinat harus berpasangan, terbatas lintang -90..90/bujur -180..180 dan membutuhkan nama/alamat pool; 400 untuk pelanggaran. Field lain ditolak. Server normalisasi kode/plat, menetapkan `status=available`; konflik kode 409 `DUPLICATE_VEHICLE_CODE`. |
 | `GET /vehicles/:id` | Admin/Operator/Viewer | Detail, titik pool statis, dan foto privat milik organisasi sesi; nomor rangka/mesin hanya Admin/Operator. |
@@ -41,11 +42,11 @@ Semua endpoint di bawah memakai sesi organisasi aktif; klien tidak dapat mengiri
 
 `POST /whatsapp/waha/webhook` menerima hanya webhook WAHA dengan HMAC SHA-512 pada raw body; `message.ack` mengubah status delivery berdasarkan message ID dan tidak menurunkan status yang lebih final.
 
-Koneksi WAHA dikelola dari menu Koneksi AI & WhatsApp (`/integrations`) oleh Admin pada organisasi yang ID-nya cocok dengan `WAHA_MANAGER_ORG_ID` server. API key WAHA tidak pernah dikirim ke browser. Semua respons status/QR memakai `Cache-Control: private, no-store` dan tidak memuat nomor akun.
+Koneksi WAHA dikelola dari menu Koneksi AI & WhatsApp (`/integrations`) oleh Admin pada organisasi yang ID-nya cocok dengan `WAHA_MANAGER_ORG_ID` server. API key WAHA tidak pernah dikirim ke browser. Semua respons status/QR memakai `Cache-Control: private, no-store`; nomor pengirim hanya dikembalikan kepada Admin pemilik saat sesi `WORKING`.
 
 | Method/path | Izin | Kontrak |
 | --- | --- | --- |
-| `GET /whatsapp/connection` | Admin organisasi pemilik koneksi | `{status}` dari sesi `WAHA_SESSION`; `NOT_CREATED` bila belum ada. |
+| `GET /whatsapp/connection` | Admin organisasi pemilik koneksi | `{status,phoneE164}` dari sesi `WAHA_SESSION`; nomor hanya tersedia saat `WORKING`, selain itu `null`; `NOT_CREATED` bila belum ada. |
 | `POST /whatsapp/connection/connect` | Admin organisasi pemilik koneksi | Membuat sesi bila belum ada, memulai jika `STOPPED`, restart jika `FAILED`, dan tidak mengubah sesi yang sudah `WORKING`/`STARTING`/menunggu QR. |
 | `GET /whatsapp/connection/qr` | Admin organisasi pemilik koneksi | `{imageDataUrl}` PNG QR hanya saat `SCAN_QR_CODE`; selain itu `409`. QR diperbarui saat browser memuat status. |
 
@@ -106,7 +107,7 @@ Contoh GPS: `POST /trips/UUID/gps-points` dengan body `{"samples":[{"sampleId":"
 | --- | --- | --- |
 | `GET/POST /report-schedules` | Admin/Operator (POST) | `name`, `localTime` HH:mm, `timezone`, `weekdays` 1..7, `recipientMembershipIds`, `enabled`; seluruh recipient harus aktif dan opt-in. |
 | `PATCH /report-schedules/:id` | Admin/Operator | ubah hari/jam/penerima atomik; hasil `nextRunAt`. |
-| `POST /report-schedules/:id/test` | Admin/Operator | uji ke penerima opt-in yang dipilih, ditandai TEST; tidak mengganggu run reguler. |
+| `POST /report-schedules/:id/test` | Admin/Operator | `{recipientMembershipId,period?:'today'|'previous_day'}`; default `today`. Hanya satu penerima aktif, opt-in, dan nomornya cocok. Membuat PDF dan ringkasan WA dari snapshot periode yang sama, mengembalikan `runId`, `deliveryStatus`, `localDate`; tidak mengganggu run reguler. Pengiriman ini nyata saat provider WAHA aktif. |
 | `GET /report-runs?from=&to=` | Admin/Operator/Viewer | status run, ringkasan, jumlah delivery sukses/gagal. |
 | `GET /report-runs/:id/pdf` | Admin/Operator/Viewer | URL sementara/stream terotorisasi, audit akses. |
 | `POST /report-deliveries/:id/retry` | Admin/Operator | hanya status gagal/pasti belum terkirim; cek status provider untuk keadaan ambigu. |

@@ -28,6 +28,8 @@ export function AiSettings() {
   async function load() {
     const rows = await apiFetch<Row[]>('/ai/providers');
     setRows(rows);
+    const current = rows.find((row) => row.isActive);
+    if (current) setProvider(current.provider);
   }
   useEffect(() => { load().catch(() => error('Gagal memuat koneksi AI')); }, []);
   useEffect(() => {
@@ -67,8 +69,10 @@ export function AiSettings() {
 
   const selected = providers.find((item) => item.id === provider)!;
   const existing = rows.find((row) => row.provider === provider);
+  const connected = rows.find((row) => row.isActive);
   return <section className="rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-4 text-sm">
     <div><h2 className="font-semibold text-slate-100">Koneksi AI</h2><p className="text-xs text-slate-400 mt-1">Satu provider aktif untuk asisten dan analisis laporan. API key disimpan terenkripsi di server per organisasi.</p></div>
+    <div className="rounded-lg border border-slate-700 bg-slate-800/70 p-3 text-slate-200" aria-live="polite">{connected ? <><strong className="text-emerald-300">Terhubung: {providers.find((item) => item.id === connected.provider)?.name || connected.provider}</strong><span className="ml-2">Model: <strong>{connected.model}</strong></span><span className="ml-2 text-xs text-slate-400">API key tersimpan aman; nilainya tidak ditampilkan.</span></> : 'Belum ada provider AI aktif.'}</div>
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="space-y-1 text-slate-300">Provider<select value={provider} onChange={(event) => setProvider(event.target.value as Provider)} className="w-full rounded-md border border-slate-700 bg-slate-800 p-2 text-slate-100">{providers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       <label className="space-y-1 text-slate-300">Model<input value={model} onChange={(event) => setModel(event.target.value)} placeholder="ID model dari provider" className="w-full rounded-md border border-slate-700 bg-slate-800 p-2 text-slate-100" /></label>

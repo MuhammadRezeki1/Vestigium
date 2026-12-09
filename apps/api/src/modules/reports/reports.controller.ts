@@ -20,6 +20,7 @@ import {
   CreateReportScheduleSchema,
   UpdateReportScheduleSchema,
   RecordConsentSchema,
+  RunReportTestSchema,
 } from '@fleetops/contracts';
 import { FleetOpsRequest } from '../../common/types.js';
 
@@ -62,8 +63,9 @@ export class ReportsController {
   @Post('report-schedules/:id/test')
   @Roles(RoleCode.ADMIN, RoleCode.OPERATOR)
   @HttpCode(200)
-  async runTest(@Req() req: FleetOpsRequest, @Param('id') scheduleId: string) {
-    const result = await this.reportsService.runTest(req.membership!, scheduleId);
+  async runTest(@Req() req: FleetOpsRequest, @Param('id') scheduleId: string, @Body() body: unknown) {
+    const validated = RunReportTestSchema.parse(body);
+    const result = await this.reportsService.runTest(req.membership!, scheduleId, validated.recipientMembershipId, validated.period);
     return { data: result };
   }
 

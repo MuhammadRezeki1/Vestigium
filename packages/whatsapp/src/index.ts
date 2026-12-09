@@ -17,6 +17,7 @@ export interface SendReportDocumentInput {
   pdf: Buffer;
   filename: string;
   bodyParameters: string[];
+  caption?: string;
 }
 
 export interface WhatsAppSendResult {
@@ -67,17 +68,30 @@ export async function sendReportDocument(
       if (!sessionResponse.ok) return { status: 'failed', errorCode: 'WAHA_SESSION_UNAVAILABLE', providerStatus: sessionResponse.status };
       const session = await sessionResponse.json() as { status?: string };
       if (session.status !== 'WORKING') return { status: 'failed', errorCode: 'WAHA_SESSION_NOT_READY', errorMessage: 'Scan the WhatsApp QR code first' };
-      const response = await fetch(`${config.wahaBaseUrl.replace(/\/$/, '')}/api/sendFile`, {
+      const chatId = `${input.to.slice(1)}@c.us`;
+      const setPresence = async (presence: 'typing' | 'paused') => {
+        try {
+          await fetch(`${config.wahaBaseUrl!.replace(/\/$/, '')}/api/${encodeURIComponent(config.wahaSession || 'default')}/presence`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Api-Key': config.wahaApiKey! },
+            body: JSON.stringify({ chatId, presence }),
+            signal: AbortSignal.timeout(2000),
+          });
+        } catch { /* Presence is optional; delivery status remains based on sendFile. */ }
+      };
+      await setPresence('typing');
+      let response: Response;
+      try { response = await fetch(`${config.wahaBaseUrl.replace(/\/$/, '')}/api/sendFile`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Api-Key': config.wahaApiKey },
         body: JSON.stringify({
           session: config.wahaSession || 'default',
-          chatId: `${input.to.slice(1)}@c.us`,
-          caption: input.bodyParameters.join(' — ').slice(0, 1024),
+          chatId,
+          caption: (input.caption || input.bodyParameters.join(' — ')).slice(0, 1024),
           file: { mimetype: 'application/pdf', filename: input.filename, data: input.pdf.toString('base64') },
         }),
         signal: AbortSignal.timeout(30000),
-      });
+      }); } finally { await setPresence('paused'); }
       if (!response.ok) {
         return {
           status: response.status >= 500 ? 'uncertain' : 'failed',

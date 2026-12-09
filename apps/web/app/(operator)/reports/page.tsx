@@ -9,9 +9,11 @@ import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@
 import { Pagination, usePagination } from '@/components/ui/pagination';
 import { apiFetch } from '@/lib/api-client';
 import { useToast } from '@/components/ui/notification';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import { Play, FileText, CheckCircle2, Clock, Send, Eye, Calendar, Sparkles } from 'lucide-react';
 
 export default function OperatorReportsPage() {
+  const confirm = useConfirm();
   const { success: toastSuccess, error: toastError } = useToast();
   const [schedules, setSchedules] = useState<any[]>([]);
   const [runs, setRuns] = useState<any[]>([]);
@@ -19,6 +21,7 @@ export default function OperatorReportsPage() {
   const [isExecutingTest, setIsExecutingTest] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
+  const [selectedRecipient, setSelectedRecipient] = useState<Record<string, string>>({});
   const [form, setForm] = useState({
     name: 'Laporan Harian',
     localTime: '09:00',
@@ -37,11 +40,8 @@ export default function OperatorReportsPage() {
       ]);
       setSchedules(schedRes?.data || schedRes || []);
       setRuns(runsRes?.data || runsRes || []);
-      setMembers(
-        (Array.isArray(memberRes?.data) ? memberRes.data : []).filter(
-          (m: any) => m.status === 'active'
-        )
-      );
+      const memberList = Array.isArray(memberRes?.data) ? memberRes.data : Array.isArray(memberRes) ? memberRes : [];
+      setMembers(memberList.filter((m: any) => m.status === 'active'));
     } catch (err: any) {
       console.error('Failed to load reports data:', err);
       toastError(err.message || 'Gagal memuat jadwal dan riwayat laporan');
@@ -55,13 +55,17 @@ export default function OperatorReportsPage() {
   }, []);
 
   const handleTestRun = async (scheduleId: string) => {
+    const recipientMembershipId = selectedRecipient[scheduleId];
+    const schedule = schedules.find((item) => item.id === scheduleId);
+    const recipient = schedule?.recipients?.find((item: any) => item.membershipId === recipientMembershipId);
+    if (!recipient || !await confirm({ title: 'Kirim laporan nyata?', message: `PDF dan ringkasan WhatsApp akan dikirim hanya kepada ${recipient.name}. Laporan berisi data hari ini sampai saat pengiriman.`, confirmLabel: 'Kirim sekarang' })) return;
     setIsExecutingTest(true);
     try {
-      await apiFetch(`/report-schedules/${scheduleId}/test`, { method: 'POST' });
+      const result = await apiFetch<{ deliveryStatus: string }>(`/report-schedules/${scheduleId}/test`, { method: 'POST', body: JSON.stringify({ recipientMembershipId, period: 'today' }) });
       await loadData();
-      toastSuccess('Simulasi laporan berhasil dijalankan! Snapshot agregasi dan PDF telah dibuat.');
+      toastSuccess(`PDF dibuat. Status pengiriman WhatsApp: ${result.deliveryStatus}. Periksa riwayat untuk PDF dan status akhir.`);
     } catch (err: any) {
-      toastError(err.message || 'Gagal mengeksekusi simulasi laporan');
+      toastError(err.message || 'Gagal menjalankan laporan');
     } finally {
       setIsExecutingTest(false);
     }
@@ -275,17 +279,21 @@ export default function OperatorReportsPage() {
                     <TableCell className="text-xs font-mono text-slate-400">{s.period_policy || 'previous_day'}</TableCell>
                     <TableCell className="text-xs text-slate-300">
                       <span className="font-semibold text-slate-200">{s.recipients?.length || 0}</span> kontak terdaftar
+                      <select aria-label={`Penerima uji ${s.name}`} value={selectedRecipient[s.id] || ''} onChange={(event) => setSelectedRecipient((current) => ({ ...current, [s.id]: event.target.value }))} className="mt-1 block w-full rounded border border-slate-700 bg-slate-800 p-1 text-xs text-slate-100">
+                        <option value="">Pilih satu penerima</option>
+                        {(s.recipients || []).filter((recipient: any) => recipient.optedInAt && !recipient.optedOutAt).map((recipient: any) => <option key={recipient.membershipId} value={recipient.membershipId}>{recipient.name} ({recipient.phone})</option>)}
+                      </select>
                     </TableCell>
                     <TableCell className="text-right">
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={() => handleTestRun(s.id)}
-                        disabled={isExecutingTest}
+                        disabled={isExecutingTest || !selectedRecipient[s.id]}
                         className="h-7 text-xs border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-semibold"
                       >
                         <Play className="w-3 h-3 mr-1 text-amber-400" />
-                        {isExecutingTest ? 'Memproses Snapshot...' : 'Jalankan Sekarang (Test Run)'}
+                        {isExecutingTest ? 'Memproses...' : 'Kirim PDF + WA'}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -355,7 +363,7 @@ export default function OperatorReportsPage() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-xs text-slate-300 font-mono">
-                      {r.successful_deliveries || 0} / {r.total_deliveries || 0} terkirim
+                      {r.successful_deliveries || 0} / {r.total_deliveries || 0} diproses (termasuk submitted)
                     </TableCell>
                     <TableCell className="text-xs text-slate-400 font-mono">
                       {new Date(r.created_at).toLocaleString('id-ID')}

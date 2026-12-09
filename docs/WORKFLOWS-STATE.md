@@ -79,4 +79,6 @@ Sesi WAHA harus berstatus `WORKING` setelah pemilik memindai QR sebelum API meng
 
 Pada menu Koneksi AI & WhatsApp Admin FleetOps, tombol hubungkan membuat sesi `default` yang belum ada, memulai sesi `STOPPED`, atau restart sesi `FAILED`. Status `SCAN_QR_CODE` menampilkan QR baru secara berkala; pemilik memindainya dari WhatsApp > Perangkat tertaut. Setelah `WORKING`, QR disembunyikan. Hanya Admin organisasi yang ditetapkan pada konfigurasi deployment dapat menjalankan alur ini.
 
+Perubahan nomor anggota oleh Admin mengakhiri persetujuan WA untuk nomor lama dalam transaksi. Pengiriman manual menolak target yang tidak aktif, belum opt-in, atau nomor profilnya berbeda dari nomor izin, lalu hanya membuat satu delivery untuk target tersebut. Run manual default menggunakan snapshot hari lokal berjalan; run otomatis tetap memakai hari sebelumnya.
+
 Konfigurasi AI: Admin membuat/mengganti key terenkripsi, memilih satu provider aktif, dan dapat menguji koneksi. Permintaan asisten/analisis mengambil organisasi dari membership sesi; rate limit per membership dan satu panggilan provider per request. Tidak ada state tugas/armada yang diubah oleh jawaban AI.

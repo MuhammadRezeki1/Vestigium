@@ -52,6 +52,38 @@ export interface ReportSummarySnapshot {
   };
 }
 
+export function formatReportWhatsAppCaption(snapshot: ReportSummarySnapshot): string {
+  const { metrics } = snapshot;
+  const openIssues = snapshot.exceptions.slice(0, 2).map((item) =>
+    `• ${item.description.replace(/[\r\n*]/g, ' ').slice(0, 100)}`
+  );
+  const completedJobs = snapshot.jobs.filter((item) => item.status === 'completed').slice(0, 2).map((item) =>
+    `• ${item.referenceNo}: ${item.title.replace(/[\r\n*]/g, ' ').slice(0, 80)}`
+  );
+  const lines = [
+    `*LAPORAN ARMADA ${snapshot.organizationName.toUpperCase()}*`,
+    snapshot.isDemo ? '*SIMULASI*' : '',
+    `*Periode:* ${snapshot.localDate} (${snapshot.timezone})`,
+    '',
+    '*Ringkasan operasional*',
+    `• Tugas dibuat: ${metrics.jobsCreated} | selesai: ${metrics.jobsCompleted}`,
+    `• Tugas terlambat: ${metrics.jobsOverdue} | gagal: ${metrics.jobsFailed}`,
+    `• Armada aktif: ${metrics.activeVehicles}/${metrics.registeredVehicles} | stale: ${metrics.staleVehicles}`,
+    `• Perjalanan dimulai: ${metrics.tripsStarted} | jarak GPS terekam: ${metrics.recordedDistanceKm.toFixed(1)} km`,
+    `• Insiden terbuka: ${metrics.openIncidents}`,
+    ...(completedJobs.length ? ['', '*Tugas selesai*', ...completedJobs] : []),
+    ...(openIssues.length ? ['', '*Insiden perlu ditinjau*', ...openIssues] : []),
+    '',
+    '*Perhatian:* ' + (metrics.jobsOverdue + metrics.jobsFailed + metrics.openIncidents > 0
+      ? `${metrics.jobsOverdue + metrics.jobsFailed + metrics.openIncidents} indikator memerlukan pemeriksaan operator.`
+      : 'Tidak ada indikator tertunda/gagal atau insiden terbuka pada periode ini.'),
+    `*Kualitas GPS:* ${Math.round(snapshot.dataQuality.gpsFreshnessRatio * 100)}% armada aktif terpantau segar.`,
+    '',
+    'Rincian tugas, armada, dan catatan kualitas data ada pada PDF terlampir.',
+  ];
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').slice(0, 1024);
+}
+
 export function renderReportHtml(data: ReportSummarySnapshot): string {
   const demoBadge = data.isDemo
     ? '<span style="background:#fee2e2;color:#991b1b;padding:4px 8px;border-radius:4px;font-size:12px;font-weight:bold;">DEMO SIMULATION</span>'

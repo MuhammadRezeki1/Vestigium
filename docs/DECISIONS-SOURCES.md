@@ -11,6 +11,7 @@
 | Template | shadcn/ui dashboard-01, MapLibre untuk peta. |
 | Auth | Sesi cookie server, RBAC empat role + resource/tenant checks. |
 | Laporan | Hari sebelumnya dalam zona IANA, PDF + template WhatsApp dengan dokumen. |
+| Uji kirim laporan manual | Satu penerima yang memberi izin; default snapshot hari lokal berjalan untuk uji operasi terkini. Jadwal otomatis tetap hari sebelumnya. Caption WAHA dan PDF memakai satu snapshot. |
 | AI organisasi | Admin menyimpan key 9Router/OpenRouter/OpenAI/Anthropic/DeepSeek terenkripsi per organisasi; satu provider aktif. Asisten hanya menerima KPI agregat dan analisis hanya metrik/kualitas snapshot, tanpa data pribadi. Model dipilih admin agar tidak mengunci versi model yang cepat berubah. |
 | WhatsApp demo nyata | WAHA Core/GOWS di Railway dengan volume sesi dan QR pemilik akun; Meta template tetap jalur resmi untuk produksi yang memerlukan persetujuan template. |
 | Pengelolaan QR WAHA | QR ditampilkan pada menu Koneksi AI & WhatsApp Admin FleetOps lewat API server; satu organisasi pemilik ditetapkan dengan `WAHA_MANAGER_ORG_ID` karena sesi pengirim WAHA dipakai bersama pada deployment demo. |

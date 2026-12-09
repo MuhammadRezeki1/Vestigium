@@ -17,6 +17,7 @@ import {
   renderReportHtml,
   renderReportPdf,
   ReportSummarySnapshot,
+  formatReportWhatsAppCaption,
 } from '@fleetops/report-templates';
 import { sendReportDocument } from '@fleetops/whatsapp';
 import { config } from '@fleetops/config';
@@ -357,7 +358,7 @@ export class ReportsService {
     return { localDate, periodStart: startUtc, periodEnd: endUtc };
   }
 
-  async runTest(membership: AuthenticatedMembership, scheduleId: string) {
+  async runTest(membership: AuthenticatedMembership, scheduleId: string, recipientMembershipId: string, period: 'today' | 'previous_day' = 'today') {
     const schedRes = await this.db.query(
       `SELECT id, name, timezone, organization_id
        FROM report_schedules
@@ -369,8 +370,21 @@ export class ReportsService {
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Schedule not found' });
     }
 
+    const target = await this.db.query(
+      `SELECT rr.recipient_membership_id FROM report_recipients rr
+       JOIN memberships m ON m.id = rr.recipient_membership_id AND m.organization_id = rr.organization_id
+       JOIN users u ON u.id = m.user_id
+       WHERE rr.schedule_id = $1 AND rr.organization_id = $2
+         AND rr.recipient_membership_id = $3 AND rr.opted_in_at IS NOT NULL
+         AND rr.opted_out_at IS NULL AND m.status = 'active'
+         AND u.phone_e164 = rr.phone_e164_consented`,
+      [scheduleId, membership.organizationId, recipientMembershipId]
+    );
+    if (!target.rows[0]) throw new UnprocessableEntityException({ code: 'RECIPIENT_NOT_READY', message: 'Penerima harus aktif, bernomor cocok, dan memiliki izin WA' });
+
     const schedule = schedRes.rows[0];
-    const { localDate, periodStart, periodEnd } = this.previousDayPeriod(schedule.timezone);
+    const localDate = period === 'today' ? todayInZone(schedule.timezone) : addLocalDays(todayInZone(schedule.timezone), -1);
+    const { startUtc: periodStart, endUtc: periodEnd } = localDayBoundsUtc(localDate, schedule.timezone);
 
     const processingToken = randomUUID();
     const runRes = await this.db.query(
@@ -420,8 +434,9 @@ export class ReportsService {
       const recipientsRes = await this.db.query(
         `SELECT recipient_membership_id, phone_e164_consented
          FROM report_recipients
-         WHERE schedule_id = $1 AND organization_id = $2 AND opted_out_at IS NULL`,
-        [scheduleId, membership.organizationId]
+         WHERE schedule_id = $1 AND organization_id = $2 AND opted_out_at IS NULL
+           AND opted_in_at IS NOT NULL AND recipient_membership_id = $3`,
+        [scheduleId, membership.organizationId, recipientMembershipId]
       );
 
       await this.createDeliveries(
@@ -433,6 +448,12 @@ export class ReportsService {
         processingToken
       );
 
+      const delivery = await this.db.query(
+        `SELECT status FROM report_deliveries
+         WHERE run_id = $1 AND organization_id = $2 AND recipient_membership_id = $3`,
+        [runId, membership.organizationId, recipientMembershipId]
+      );
+
       return {
         runId,
         status: 'generated',
@@ -440,6 +461,7 @@ export class ReportsService {
         periodStartAt: periodStart.toISOString(),
         periodEndAt: periodEnd.toISOString(),
         recipientsCount: recipientsRes.rowCount,
+        deliveryStatus: delivery.rows[0]?.status || 'not_created',
         snapshot,
         whatsappProvider: config.WA_PROVIDER,
       };
@@ -624,6 +646,7 @@ export class ReportsService {
           pdf,
           filename: `Laporan_Armada_${snapshot.localDate}.pdf`,
           bodyParameters: bodyParams,
+          caption: formatReportWhatsAppCaption(snapshot),
         },
         this.whatsappConfig()
       );
@@ -737,7 +760,7 @@ export class ReportsService {
     dto: RecordConsentDto
   ) {
     const memRes = await this.db.query(
-      `SELECT m.id, u.phone_e164 
+      `SELECT m.id, m.status, u.phone_e164
        FROM memberships m 
        JOIN users u ON m.user_id = u.id 
        WHERE m.id = $1 AND m.organization_id = $2`,
@@ -748,12 +771,18 @@ export class ReportsService {
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Target membership not found' });
     }
 
-    await this.db.query(
+    if (memRes.rows[0].status !== 'active' || memRes.rows[0].phone_e164 !== dto.phoneE164) {
+      throw new UnprocessableEntityException({ code: 'INVALID_RECIPIENT_PHONE', message: 'Nomor izin harus sama dengan nomor pengguna aktif' });
+    }
+
+    const updated = await this.db.query(
       `UPDATE report_recipients
        SET phone_e164_consented = $1, consent_source = $2, opted_in_at = COALESCE($3, now()), opted_out_at = NULL
        WHERE recipient_membership_id = $4 AND organization_id = $5`,
       [dto.phoneE164, dto.consentSource, dto.consentedAt || null, targetMembershipId, membership.organizationId]
     );
+
+    if (updated.rowCount === 0) throw new UnprocessableEntityException({ code: 'RECIPIENT_NOT_SCHEDULED', message: 'Tambahkan pengguna ke jadwal laporan sebelum mencatat izin' });
 
     return { success: true };
   }
@@ -825,7 +854,7 @@ export class ReportsService {
          JOIN job_stops js ON js.job_id = j.id
          WHERE j.organization_id = $1 
            AND j.status NOT IN ('completed','canceled')
-           AND js.window_end_at < $2`,
+           AND js.window_end_at < LEAST($2::timestamptz, now())`,
         [organizationId, endIso]
       )).rows[0].count
     );
@@ -900,10 +929,10 @@ export class ReportsService {
        LEFT JOIN users u ON dm.user_id = u.id
        LEFT JOIN vehicles v ON da.vehicle_id = v.id
        WHERE j.organization_id = $1
-         AND j.planned_date = $2::date
+         AND (j.planned_date = $2::date OR (j.completed_at >= $3 AND j.completed_at < $4))
        ORDER BY j.created_at DESC
        LIMIT 100`,
-      [organizationId, localDate]
+      [organizationId, localDate, startIso, endIso]
     );
 
     const vehiclesRes = await client.query(
@@ -950,7 +979,7 @@ export class ReportsService {
       metrics: {
         registeredVehicles,
         activeVehicles,
-        jobsCreated: Math.max(jobsCreated, jobsCompleted),
+        jobsCreated,
         jobsCompleted,
         jobsOverdue,
         jobsFailed,
@@ -1051,6 +1080,7 @@ export class ReportsService {
         pdf,
         filename: `Laporan_Armada_${snapshot.localDate}.pdf`,
         bodyParameters: this.whatsappBodyParameters(snapshot),
+        caption: formatReportWhatsAppCaption(snapshot),
       },
       this.whatsappConfig()
     );

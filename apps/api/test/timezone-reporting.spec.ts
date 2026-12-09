@@ -5,6 +5,7 @@ import {
   nextRunAtUtc,
 } from '../src/common/timezone.js';
 import { sendReportDocument } from '@fleetops/whatsapp';
+import { formatReportWhatsAppCaption, type ReportSummarySnapshot } from '@fleetops/report-templates';
 
 describe('timezone day boundaries', () => {
   it('uses 24h for Asia/Jakarta', () => {
@@ -64,5 +65,29 @@ describe('WhatsApp mock adapter', () => {
     expect(result.simulated).toBe(true);
     expect(result.waMessageId).toMatch(/^mock_wamid_/);
     expect((result as any).status).not.toBe('delivered');
+  });
+});
+
+describe('caption laporan dari snapshot PDF', () => {
+  it('merangkum tugas dan insiden tanpa mengirim data penerima', () => {
+    const snapshot: ReportSummarySnapshot = {
+      schemaVersion: 1, organizationId: 'org', organizationName: 'Armada Uji', runId: 'run',
+      timezone: 'Asia/Jakarta', localDate: '2026-12-09', periodStartAt: '2026-12-08T17:00:00Z',
+      periodEndAt: '2026-12-09T17:00:00Z', generatedAt: '2026-12-09T06:00:00Z', isDemo: true,
+      metrics: { registeredVehicles: 2, activeVehicles: 1, jobsCreated: 0, jobsCompleted: 1,
+        jobsOverdue: 0, jobsFailed: 0, tripsStarted: 0, recordedDistanceKm: 0,
+        openIncidents: 1, staleVehicles: 0 },
+      jobs: [{ referenceNo: 'UJI-001', title: 'Pengiriman uji', completedStops: 2, totalStops: 2, status: 'completed' }],
+      vehicles: [], exceptions: [{ type: 'manual', description: 'Kendala ringan untuk uji operator', severity: 'low' }],
+      dataQuality: { gpsFreshnessRatio: 1, coverageNotes: 'uji' },
+    };
+    const caption = formatReportWhatsAppCaption(snapshot);
+    expect(caption).toContain('*LAPORAN ARMADA ARMADA UJI*');
+    expect(caption).toContain('*SIMULASI*');
+    expect(caption).toContain('selesai: 1');
+    expect(caption).toContain('UJI-001: Pengiriman uji');
+    expect(caption).toContain('Kendala ringan untuk uji operator');
+    expect(caption).not.toContain('081266104300');
+    expect(caption.length).toBeLessThanOrEqual(1024);
   });
 });

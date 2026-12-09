@@ -24,6 +24,8 @@ Pakai **shadcn/ui `dashboard-01`**, sumber https://ui.shadcn.com/blocks/dashboar
 6. **Laporan (`/reports`)**: jadwal hari dan jam, IANA timezone, daftar penerima opt-in, preview PDF/WA, next run, log delivery, unduh PDF via URL bertanda tangan sementara.
 7. **Pengguna & Akses (`/settings`)**: daftar anggota dan izin menerima laporan WhatsApp; tambah pengguna berada di halaman `/users/new`. **Koneksi AI & WhatsApp (`/integrations`)**: Admin mengatur provider dan memindai QR WAHA; QR disembunyikan setelah `WORKING`. Konfirmasi ya/tidak memakai dialog bersama di tengah layar.
 
+Nomor anggota diedit langsung pada baris Pengguna & Akses oleh Admin. Setelah simpan nomor, Admin mencatat ulang izin penerima yang telah menyetujui. Integrasi menampilkan nomor pengirim WAHA saat `WORKING` serta nama provider dan ID model AI aktif tanpa mengungkap API key. Halaman Laporan menyediakan pilihan satu penerima untuk kirim PDF dan ringkasan WA manual periode hari ini.
+
 ## Halaman pengemudi
 
 `/my-jobs` menampilkan tugas miliknya saja. Detail memberi aksi terima/tolak, mulai trip, tiba, selesai/gagal, unggah bukti, akhiri trip. `/trip` menampilkan status izin GPS, koneksi, terakhir berhasil dikirim, jumlah titik tertunda, dan tombol selesai. Saat tab tersembunyi tampilkan pesan bahwa pembaruan lokasi dapat terhenti; jangan munculkan label live jika sudah stale.

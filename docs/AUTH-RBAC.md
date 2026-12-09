@@ -15,6 +15,7 @@ Saat login tanpa organisasi aktif, server memilih membership aktif menurut prior
 | Lihat ringkasan/peta/tugas seluruh organisasi | Ya | Ya | Tidak | Ya |
 | Lihat tugas/trip sendiri | Ya | Ya | Ya | Ya untuk org |
 | Kelola user/role | Ya | Tidak | Tidak | Tidak |
+| Ubah nomor user dan catat ulang izin WA | Ya | Tidak | Tidak | Tidak |
 | Kelola kendaraan/pelanggan/tugas | Ya | Ya | Tidak | Tidak |
 | Assign/reassign | Ya | Ya | Tidak | Tidak |
 | Terima/tolak tugas sendiri | Tidak | Tidak | Ya | Tidak |
@@ -37,7 +38,7 @@ Setiap perizinan “Ya” tetap dibatasi organisasi. Admin organisasi A tidak bi
 
 Sesi WAHA adalah satu koneksi pengirim bersama pada deployment demo. `WAHA_MANAGER_ORG_ID` di server mengikat pengelolaannya ke satu organisasi. Role Admin saja belum cukup: API memeriksa membership organisasi aktif pada setiap permintaan status, QR, dan mulai ulang. `WAHA_API_KEY` hanya berada di API/worker Railway; QR tidak masuk cache atau log. Operator, Driver, Viewer, dan Admin organisasi lain ditolak.
 
-`report_recipients` hanya membership aktif pada organisasi yang sama, mempunyai `users.phone_e164`, dan `opted_in_at` terisi. Jika opt-out, isi `opted_out_at` dan hentikan pengiriman berikutnya; log delivery lampau tetap ada. Persetujuan terikat ke `phone_e164_consented`, dan nomor yang berubah memerlukan persetujuan baru. Nomor penerima tidak bebas dimasukkan oleh operator pada MVP.
+`report_recipients` hanya membership aktif pada organisasi yang sama, mempunyai `users.phone_e164`, dan `opted_in_at` terisi. Jika opt-out, isi `opted_out_at` dan hentikan pengiriman berikutnya; log delivery lampau tetap ada. Persetujuan terikat ke `phone_e164_consented`, dan nomor yang berubah memerlukan persetujuan baru. Perubahan nomor mengakhiri izin lama dalam transaksi yang sama; catatan izin baru ditolak bila nomor tidak sama dengan profil user atau user tidak ada pada jadwal. Nomor penerima tidak bebas dimasukkan oleh operator pada MVP. Pengujian manual mengirim hanya ke satu membership terpilih, setelah cek ulang izin tepat sebelum submit.
 
 ## Pseudocode guard
 

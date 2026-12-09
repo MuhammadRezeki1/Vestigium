@@ -42,6 +42,11 @@ export const RegisterMemberSchema = z.object({
 }).strict();
 export type RegisterMemberDto = z.infer<typeof RegisterMemberSchema>;
 
+export const UpdateMemberPhoneSchema = z.object({
+  phoneE164: z.string().regex(/^\+[1-9]\d{7,14}$/, 'Nomor harus format E.164, misalnya +6281234567890'),
+}).strict();
+export type UpdateMemberPhoneDto = z.infer<typeof UpdateMemberPhoneSchema>;
+
 export const CreateMembershipSchema = z.object({
   userId: z.string().uuid(),
   roleId: z.string().uuid(),
@@ -431,8 +436,14 @@ export const UpdateReportScheduleSchema = z.object({
 });
 export type UpdateReportScheduleDto = z.infer<typeof UpdateReportScheduleSchema>;
 
+export const RunReportTestSchema = z.object({
+  recipientMembershipId: z.string().uuid(),
+  period: z.enum(['today', 'previous_day']).default('today'),
+}).strict();
+export type RunReportTestDto = z.infer<typeof RunReportTestSchema>;
+
 export const RecordConsentSchema = z.object({
-  phoneE164: z.string().regex(/^\+[1-9]\d{1,14}$/),
+  phoneE164: z.string().regex(/^\+[1-9]\d{7,14}$/),
   consentSource: z.string().trim().min(1).default('admin_recorded'),
   consentedAt: z.string().datetime().optional(),
 });

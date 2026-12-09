@@ -35,7 +35,7 @@ describe('WAHA connection admin boundary', () => {
       .mockResolvedValueOnce(Response.json({ status: 'STARTING', me: { id: 'private-number' } }));
     globalThis.fetch = fetchMock as any;
     const result = await new WahaConnectionService().connect(admin);
-    expect(result).toEqual({ status: 'STARTING' });
+    expect(result).toEqual({ status: 'STARTING', phoneE164: null });
     expect(fetchMock.mock.calls[1][0]).toBe('http://waha.internal:3000/api/sessions/default/restart');
     expect(fetchMock.mock.calls[1][1].method).toBe('POST');
     expect(JSON.stringify(result)).not.toContain('private-number');
@@ -52,5 +52,10 @@ describe('WAHA connection admin boundary', () => {
     expect(await service.qr(admin)).toEqual({ imageDataUrl: 'data:image/png;base64,YWJj' });
     await expect(service.qr(admin)).rejects.toMatchObject({ status: 409 });
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('shows only the sender number from a working session', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(Response.json({ status: 'WORKING', me: { id: '628123456789@c.us' } })) as any;
+    expect(await new WahaConnectionService().status(admin)).toEqual({ status: 'WORKING', phoneE164: '+628123456789' });
   });
 });

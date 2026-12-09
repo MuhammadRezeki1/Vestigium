@@ -2,6 +2,10 @@
 
 ## Integrasi WAHA dan AI
 
+| QA-MANUAL-01 | Admin mengganti nomor penerima menjadi nomor E.164 yang telah menyetujui, lalu mencatat izin baru | Nomor tersimpan pada user; izin lama berhenti; izin baru hanya untuk nomor yang identik dengan profil dan membership yang ada dalam jadwal. |
+| QA-MANUAL-02 | Operator/Admin mengirim laporan manual `today` ke satu penerima | Tepat satu delivery dibuat, caption tebal dan PDF memakai snapshot/run sama, status submit dibedakan dari delivered; data tugas/insiden hari berjalan muncul sesuai periode snapshot. |
+| QA-MANUAL-03 | Admin membuka Integrasi saat WAHA `WORKING` dan provider AI aktif | Nomor pengirim, provider, dan model tampil; API key tidak pernah dibalas. |
+
 | ID | Skenario | Hasil wajib |
 | --- | --- | --- |
 | UI-01 | Admin membuka menu Koneksi AI & WhatsApp, Operator/Viewer/Driver membuka menu masing-masing | Hanya Admin melihat tautan integrasi dan halaman pengguna; role lain tidak dapat menjalankan API Admin. QR muncul di FleetOps, bukan memerlukan dashboard WAHA. |

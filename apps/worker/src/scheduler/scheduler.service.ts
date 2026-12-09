@@ -3,6 +3,7 @@ import {
   renderReportHtml,
   renderReportPdf,
   ReportSummarySnapshot,
+  formatReportWhatsAppCaption,
 } from '@fleetops/report-templates';
 import { sendReportDocument } from '@fleetops/whatsapp';
 import { config } from '@fleetops/config';
@@ -421,6 +422,7 @@ export class SchedulerService {
           pdf,
           filename: `Laporan_Armada_${snapshot.localDate}.pdf`,
           bodyParameters: this.whatsappBodyParameters(snapshot),
+          caption: formatReportWhatsAppCaption(snapshot),
         },
         this.whatsappConfig()
       ).catch(() => ({

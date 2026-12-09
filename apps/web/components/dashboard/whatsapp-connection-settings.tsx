@@ -3,11 +3,12 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '@/lib/api-client';
 
-type SessionStatus = { status: string };
+type SessionStatus = { status: string; phoneE164: string | null };
 type QrImage = { imageDataUrl: string };
 
 export function WhatsAppConnectionSettings() {
   const [status, setStatus] = useState('MEMUAT');
+  const [phone, setPhone] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -19,6 +20,7 @@ export function WhatsAppConnectionSettings() {
         const session = await apiFetch<SessionStatus>('/whatsapp/connection');
         if (!mounted) return;
         setStatus(session.status);
+        setPhone(session.phoneE164);
         setError('');
         if (session.status === 'SCAN_QR_CODE') {
           try {
@@ -46,6 +48,7 @@ export function WhatsAppConnectionSettings() {
     try {
       const result = await apiFetch<SessionStatus>('/whatsapp/connection/connect', { method: 'POST' });
       setStatus(result.status);
+      setPhone(result.phoneE164);
       setQr(null);
     } catch (cause: any) {
       setError(cause.message || 'Gagal menjalankan sesi WhatsApp');
@@ -61,6 +64,7 @@ export function WhatsAppConnectionSettings() {
     </div>
     <div className="flex flex-wrap items-center gap-3">
       <span className="rounded-full border border-slate-700 px-3 py-1 text-slate-200" aria-live="polite">Status: {status}</span>
+      {status === 'WORKING' && <span className="rounded-full border border-emerald-700 bg-emerald-950/30 px-3 py-1 text-emerald-200" aria-live="polite">Nomor pengirim: {phone || 'Nomor belum tersedia dari WAHA'}</span>}
       <button type="button" onClick={connect} disabled={busy || status === 'WORKING' || status === 'STARTING'} className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-slate-950 disabled:opacity-50">
         {busy ? 'Memulai...' : status === 'FAILED' ? 'Buat QR baru' : 'Hubungkan WhatsApp'}
       </button>
